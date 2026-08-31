@@ -195,12 +195,12 @@ export function DashboardSection() {
             {/* Bottom Right Floating VIEW Button */}
             <div className="absolute bottom-4 right-4 sm:bottom-6 sm:right-6 z-20">
               <Link
-                href="/dashboard"
-                className="inline-flex items-center gap-2 rounded-full bg-navy border border-teal/40 px-5 py-2.5 font-mono text-[12px] font-semibold text-white shadow-2xl hover:bg-teal hover:border-teal transition-all duration-300 hover:scale-105 group/btn"
+                href="/full_dashboard"
+                className="inline-flex items-center gap-2.5 rounded-full bg-navy border border-teal/50 px-6 py-3 font-mono text-[13px] font-bold text-white shadow-2xl hover:bg-teal hover:border-sky transition-all duration-300 hover:scale-105 group/btn"
               >
-                <Eye className="size-4 text-cyan-300 group-hover/btn:scale-110 transition-transform" />
-                <span>VIEW FULL DASHBOARD</span>
-                <ArrowUpRight className="size-4 text-cyan-300 transition-transform group-hover/btn:translate-x-0.5 group-hover/btn:-translate-y-0.5" />
+                <Eye className="size-4 text-sky group-hover/btn:scale-110 transition-transform" />
+                <span>VIEW</span>
+                <ArrowUpRight className="size-4 text-sky transition-transform group-hover/btn:translate-x-0.5 group-hover/btn:-translate-y-0.5" />
               </Link>
             </div>
           </div>
