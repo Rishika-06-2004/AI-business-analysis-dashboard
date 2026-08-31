@@ -73,12 +73,12 @@ export function Hero() {
           {/* signature element: the glass report card */}
           <div className="relative animate-rise [animation-delay:150ms]">
             <div className="animate-glass-float relative">
-              <div className="glass relative overflow-hidden rounded-3xl p-7 border border-white/60 dark:border-slate-700 bg-white/75 dark:bg-slate-900/90 backdrop-blur-xl shadow-2xl">
+              <div className="glass relative overflow-hidden rounded-3xl p-7 border border-white/60 dark:border-cyan-500/30 bg-white/75 dark:bg-[#09283e]/90 backdrop-blur-xl shadow-2xl dark:shadow-[0_8px_32px_rgba(6,182,212,0.2)]">
                 <div
                   aria-hidden="true"
                   className="pointer-events-none absolute inset-0 overflow-hidden rounded-3xl"
                 >
-                  <span className="animate-sheen absolute top-0 left-0 h-[160%] w-1/3 bg-gradient-to-r from-transparent via-white/70 dark:via-white/10 to-transparent" />
+                  <span className="animate-sheen absolute top-0 left-0 h-[160%] w-1/3 bg-gradient-to-r from-transparent via-white/70 dark:via-cyan-300/15 to-transparent" />
                 </div>
 
                 <div className="relative flex items-center justify-between">
@@ -124,7 +124,7 @@ export function Hero() {
                   </div>
                 </div>
 
-                <div className="relative mt-5 rounded-xl border border-navy/8 dark:border-white/15 bg-white/60 dark:bg-slate-800/80 p-4 backdrop-blur-sm">
+                <div className="relative mt-5 rounded-xl border border-navy/8 dark:border-cyan-500/20 bg-white/60 dark:bg-[#071c2c]/80 p-4 backdrop-blur-sm">
                   <p className="text-[13px] leading-relaxed text-navy/70 dark:text-slate-200">
                     <span className="font-medium text-navy dark:text-white">Insight —</span> December outperformed
                     forecast by 18.4%, driven almost entirely by the enterprise tier. Two SKUs
@@ -134,7 +134,7 @@ export function Hero() {
 
                 {/* File formats chip - placed safely inside the card so it is 100% visible on all screen sizes */}
                 <div className="relative mt-4 flex items-center gap-2.5">
-                  <div className="inline-flex items-center gap-3 rounded-xl border border-white/90 dark:border-white/15 bg-white/85 dark:bg-slate-800/90 px-3.5 py-1.5 backdrop-blur-md shadow-sm">
+                  <div className="inline-flex items-center gap-3 rounded-xl border border-white/90 dark:border-cyan-500/20 bg-white/85 dark:bg-[#071c2c]/90 px-3.5 py-1.5 backdrop-blur-md shadow-sm">
                     {fileTypes.map(({ icon: Icon, label }) => (
                       <span key={label} className="flex items-center gap-1.5">
                         <Icon className="size-3.5 text-teal dark:text-cyan-400" aria-hidden="true" />

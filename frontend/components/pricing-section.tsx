@@ -152,13 +152,15 @@ export function PricingSection() {
       {/* Background image layer */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
         <Image
-          src="/subscription.jpg"
-          alt=""
+          src="/subscription-dark.jpg"
+          alt="Subscription Background"
           fill
           className="object-cover object-center opacity-90 brightness-95 contrast-105"
           priority
+          unoptimized
         />
-        {/* Subtle gradient vignette to maintain text legibility while keeping image crisp */}
+
+        {/* Subtle gradient vignette to maintain text legibility */}
         <div className="absolute inset-0 bg-gradient-to-b from-black/70 via-black/30 to-black/80" />
       </div>
 

@@ -36,6 +36,7 @@ export function AboutSection() {
             fill
             className="object-cover object-center scale-[1.08] brightness-105 contrast-105 dark:hidden"
             priority
+            unoptimized
           />
 
           {/* Dark Mode About background image */}
@@ -45,6 +46,7 @@ export function AboutSection() {
             fill
             className="object-cover object-center scale-[1.08] brightness-105 contrast-105 hidden dark:block"
             priority
+            unoptimized
           />
 
           <div className="relative z-10 grid gap-8 sm:gap-12 lg:grid-cols-[0.85fr_1.15fr]">
