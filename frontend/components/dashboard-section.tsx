@@ -1,4 +1,5 @@
-import { ArrowUpRight, Crown, LayoutGrid, LineChart, Settings2, Users } from 'lucide-react'
+import Link from 'next/link'
+import { ArrowUpRight, Crown, LayoutGrid, LineChart, Settings2, Users, Eye } from 'lucide-react'
 
 const kpis = [
   { label: 'Net revenue', value: '$4.28M', delta: '+18.4%', up: true },
@@ -57,8 +58,8 @@ export function DashboardSection() {
         </div>
 
         {/* dashboard mock */}
-        <div className="glass-dark mt-14 overflow-hidden rounded-3xl p-2">
-          <div className="overflow-hidden rounded-2xl bg-white/95">
+        <div className="glass-dark mt-14 overflow-hidden rounded-3xl p-2 relative group/card">
+          <div className="overflow-hidden rounded-2xl bg-white/95 relative">
             <div className="flex items-center justify-between border-b border-navy/10 px-5 py-3.5">
               <div className="flex items-center gap-2">
                 <span className="size-2.5 rounded-full bg-navy/15" />
@@ -189,6 +190,18 @@ export function DashboardSection() {
                   </div>
                 </div>
               </div>
+            </div>
+
+            {/* Bottom Right Floating VIEW Button */}
+            <div className="absolute bottom-4 right-4 sm:bottom-6 sm:right-6 z-20">
+              <Link
+                href="/dashboard"
+                className="inline-flex items-center gap-2 rounded-full bg-navy border border-teal/40 px-5 py-2.5 font-mono text-[12px] font-semibold text-white shadow-2xl hover:bg-teal hover:border-teal transition-all duration-300 hover:scale-105 group/btn"
+              >
+                <Eye className="size-4 text-cyan-300 group-hover/btn:scale-110 transition-transform" />
+                <span>VIEW FULL DASHBOARD</span>
+                <ArrowUpRight className="size-4 text-cyan-300 transition-transform group-hover/btn:translate-x-0.5 group-hover/btn:-translate-y-0.5" />
+              </Link>
             </div>
           </div>
         </div>
