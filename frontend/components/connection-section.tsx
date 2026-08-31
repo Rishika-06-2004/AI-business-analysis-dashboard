@@ -68,37 +68,37 @@ export function ConnectionSection() {
   }
 
   return (
-    <section id="connection" className="py-24 lg:py-32">
-      <div className="mx-auto max-w-[1200px] px-6">
+    <section id="connection" className="py-16 sm:py-24 lg:py-32">
+      <div className="mx-auto max-w-[1200px] px-4 sm:px-6">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <p className="font-mono text-[11px] tracking-[0.22em] text-teal uppercase">
+            <p className="font-mono text-[11px] tracking-[0.22em] text-teal dark:text-cyan-400 uppercase">
               02 — Connection
             </p>
-            <h2 className="mt-5 text-balance text-[34px] leading-[1.1] font-medium tracking-[-0.015em] text-navy sm:text-[42px]">
+            <h2 className="mt-4 sm:mt-5 text-balance text-[28px] sm:text-[38px] lg:text-[42px] leading-[1.1] font-medium tracking-[-0.015em] text-navy dark:text-white">
               Bring the data
-              <span className="font-serif italic font-normal"> however it lives</span>
+              <span className="font-serif italic font-normal text-teal dark:text-cyan-400"> however it lives</span>
             </h2>
           </div>
-          <p className="max-w-[34ch] text-[15px] leading-relaxed text-navy/60">
+          <p className="max-w-[34ch] text-[14px] sm:text-[15px] leading-relaxed text-navy/60 dark:text-slate-300">
             One upload panel, twenty-four formats. Files never leave your region and are purged on a
             schedule you set.
           </p>
         </div>
 
-        <div className="mt-14 grid gap-6 lg:grid-cols-[1.1fr_0.9fr]">
+        <div className="mt-10 sm:mt-14 grid gap-6 lg:grid-cols-[1.1fr_0.9fr]">
           {/* Interactive Dropzone */}
           <div
             onDragOver={handleDragOver}
             onDragLeave={handleDragLeave}
             onDrop={handleDrop}
             onClick={handleBrowseClick}
-            className={`relative overflow-hidden rounded-3xl border-2 border-dashed p-10 text-center cursor-pointer transition-all duration-300 ${
+            className={`relative overflow-hidden rounded-2xl sm:rounded-3xl border-2 border-dashed p-6 sm:p-10 text-center cursor-pointer transition-all duration-300 backdrop-blur-xl shadow-xl ${
               isDragging
-                ? 'border-teal bg-sky/40 scale-[1.01] shadow-lg'
+                ? 'border-teal bg-sky/50 scale-[1.01] shadow-2xl dark:border-cyan-400 dark:bg-slate-800'
                 : selectedFile
-                ? 'border-teal/60 bg-sky/20'
-                : 'border-teal/40 bg-beige/70 hover:border-teal/70 hover:bg-beige/90'
+                ? 'border-teal/60 bg-white/80 dark:border-cyan-400/60 dark:bg-slate-900/90'
+                : 'border-teal/40 bg-white/70 dark:border-slate-700 dark:bg-slate-900/80 hover:border-teal/70 hover:bg-white/85 dark:hover:border-cyan-400 dark:hover:bg-slate-900'
             }`}
           >
             <input
@@ -123,14 +123,14 @@ export function ConnectionSection() {
               {selectedFile ? (
                 /* Selected File State */
                 <div className="animate-rise flex flex-col items-center">
-                  <span className="mx-auto grid size-16 place-items-center rounded-2xl bg-teal text-white shadow-md">
-                    <CheckCircle2 className="size-8" />
+                  <span className="mx-auto grid size-14 sm:size-16 place-items-center rounded-2xl bg-teal text-white shadow-md">
+                    <CheckCircle2 className="size-7 sm:size-8" />
                   </span>
-                  <div className="mt-4 flex items-center gap-2 max-w-[85%] rounded-xl border border-navy/15 bg-white px-4 py-2.5 shadow-sm">
+                  <div className="mt-4 flex items-center gap-2 max-w-[95%] sm:max-w-[85%] rounded-xl border border-navy/15 bg-white/90 backdrop-blur-md px-3 sm:px-4 py-2.5 shadow-sm">
                     <File className="size-5 shrink-0 text-teal" />
                     <div className="text-left overflow-hidden">
-                      <p className="truncate text-sm font-medium text-navy">{selectedFile.name}</p>
-                      <p className="font-mono text-[11px] text-navy/50">{formatFileSize(selectedFile.size)}</p>
+                      <p className="truncate text-xs sm:text-sm font-medium text-navy">{selectedFile.name}</p>
+                      <p className="font-mono text-[10px] sm:text-[11px] text-navy/50">{formatFileSize(selectedFile.size)}</p>
                     </div>
                     <button
                       type="button"
@@ -146,21 +146,21 @@ export function ConnectionSection() {
                     <Sparkles className="size-3.5" /> File ready for instant report generation
                   </p>
 
-                  <div className="mt-6 flex gap-3">
+                  <div className="mt-6 flex flex-col sm:flex-row gap-3 w-full sm:w-auto justify-center">
                     <button
                       type="button"
                       onClick={(e) => {
                         e.stopPropagation()
                         alert(`Analyzing file: ${selectedFile.name}`)
                       }}
-                      className="rounded-full bg-navy px-6 py-3 text-[15px] font-medium text-white shadow-md hover:bg-teal transition-colors"
+                      className="rounded-full bg-navy px-6 py-3 text-[14px] sm:text-[15px] font-medium text-white shadow-md hover:bg-teal transition-colors w-full sm:w-auto"
                     >
                       Generate Report
                     </button>
                     <button
                       type="button"
                       onClick={handleBrowseClick}
-                      className="rounded-full border border-navy/20 bg-white px-5 py-3 text-[14px] font-medium text-navy hover:bg-sky/30 transition-colors"
+                      className="rounded-full border border-navy/20 bg-white/90 px-5 py-3 text-[13px] sm:text-[14px] font-medium text-navy hover:bg-sky/30 transition-colors w-full sm:w-auto"
                     >
                       Change file
                     </button>
@@ -169,23 +169,23 @@ export function ConnectionSection() {
               ) : (
                 /* Default Dropzone State */
                 <>
-                  <span className={`animate-glass-float glass mx-auto grid size-16 place-items-center rounded-2xl transition-transform ${isDragging ? 'scale-110' : ''}`}>
-                    <UploadCloud className="size-7 text-teal" aria-hidden="true" />
+                  <span className={`animate-glass-float glass mx-auto grid size-14 sm:size-16 place-items-center rounded-2xl border border-white/60 bg-white/60 transition-transform ${isDragging ? 'scale-110' : ''}`}>
+                    <UploadCloud className="size-6 sm:size-7 text-teal" aria-hidden="true" />
                   </span>
-                  <h3 className="mt-7 font-serif text-[26px] text-navy">
+                  <h3 className="mt-5 sm:mt-7 font-serif text-[22px] sm:text-[26px] text-navy">
                     {isDragging ? 'Drop file to upload' : 'Drop your file here'}
                   </h3>
-                  <p className="mx-auto mt-3 max-w-[38ch] text-[14px] leading-relaxed text-navy/60">
+                  <p className="mx-auto mt-2 sm:mt-3 max-w-[38ch] text-[13px] sm:text-[14px] leading-relaxed text-navy/60">
                     Up to 1.2 million rows or a 400-page PDF. First three reports are free, no card.
                   </p>
                   <button
                     type="button"
                     onClick={handleBrowseClick}
-                    className="mt-7 rounded-full bg-navy px-6 py-3 text-[15px] font-medium text-white transition-colors hover:bg-teal shadow-sm hover:shadow"
+                    className="mt-5 sm:mt-7 rounded-full bg-navy px-6 py-3 text-[14px] sm:text-[15px] font-medium text-white transition-colors hover:bg-teal shadow-md w-full sm:w-auto"
                   >
                     Browse files
                   </button>
-                  <p className="mt-5 font-mono text-[10px] tracking-[0.16em] text-navy/40 uppercase">
+                  <p className="mt-5 font-mono text-[9px] sm:text-[10px] tracking-[0.14em] text-navy/40 uppercase">
                     AES-256 at rest · SOC 2 Type II · EU &amp; US regions
                   </p>
                 </>
@@ -195,9 +195,9 @@ export function ConnectionSection() {
 
           {/* sources + steps */}
           <div className="grid gap-6">
-            <ul className="grid gap-px overflow-hidden rounded-2xl border border-navy/10 bg-navy/10 sm:grid-cols-2">
+            <ul className="grid gap-2 sm:grid-cols-2">
               {sources.map(({ icon: Icon, name, detail }) => (
-                <li key={name} className="flex items-center gap-3 bg-white px-5 py-4">
+                <li key={name} className="flex items-center gap-3 bg-white/70 backdrop-blur-xl border border-white/60 rounded-xl px-5 py-4 shadow-sm hover:shadow-md transition">
                   <Icon className="size-4 shrink-0 text-teal" aria-hidden="true" />
                   <span>
                     <span className="block text-[14px] font-medium text-navy">{name}</span>
@@ -205,7 +205,7 @@ export function ConnectionSection() {
                   </span>
                 </li>
               ))}
-              <li className="flex items-center bg-sky/50 px-5 py-4 text-[13px] text-navy/70">
+              <li className="flex items-center bg-white/60 backdrop-blur-xl border border-white/60 rounded-xl px-5 py-4 text-[13px] text-navy/70 shadow-sm">
                 + 19 more via API
               </li>
             </ul>
@@ -214,7 +214,7 @@ export function ConnectionSection() {
               {steps.map(({ n, title, body }) => (
                 <li
                   key={n}
-                  className="flex gap-4 rounded-xl border border-navy/10 bg-white px-5 py-4"
+                  className="flex gap-4 rounded-xl border border-white/60 bg-white/75 backdrop-blur-xl px-5 py-4 shadow-sm"
                 >
                   <span className="mt-0.5 font-mono text-[10px] tracking-[0.14em] whitespace-nowrap text-teal uppercase">
                     {n}

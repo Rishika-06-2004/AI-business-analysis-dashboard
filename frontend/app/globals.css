@@ -43,6 +43,8 @@
   --radius-3xl: calc(var(--radius) * 3);
 }
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 :root {
   color-scheme: light;
 
@@ -85,6 +87,28 @@
   --chart-5: #f5efeb;
 
   --radius: 0.75rem;
+}
+
+.dark {
+  color-scheme: dark;
+
+  --navy: #f8fafc;
+  --teal: #38bdf8;
+  --sky: #0ea5e9;
+  --beige: #0f172a;
+
+  --background: #070b12;
+  --foreground: #f8fafc;
+
+  --card: #0f172a;
+  --card-foreground: #f8fafc;
+
+  --primary: #38bdf8;
+  --primary-foreground: #070b12;
+
+  --border: rgba(255, 255, 255, 0.12);
+  --input: rgba(255, 255, 255, 0.16);
+  --ring: #38bdf8;
 }
 
 @layer base {

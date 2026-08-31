@@ -11,7 +11,7 @@ const items = [
 
 export function ReportStrip() {
   return (
-    <div className="border-y border-navy/10 bg-white py-5">
+    <div className="border-y border-white/15 bg-[#070b12]/60 backdrop-blur-xl py-5 shadow-lg text-white">
       <div
         className="relative flex overflow-hidden"
         style={{
@@ -25,9 +25,9 @@ export function ReportStrip() {
           {[...items, ...items].map((name, i) => (
             <li
               key={`${name}-${i}`}
-              className="flex shrink-0 items-center gap-3 font-mono text-[12px] whitespace-nowrap text-navy/45"
+              className="flex shrink-0 items-center gap-3 font-mono text-[12px] whitespace-nowrap text-sky/80"
             >
-              <span className="size-1.5 rounded-full bg-teal/60" />
+              <span className="size-1.5 rounded-full bg-teal" />
               {name}
             </li>
           ))}

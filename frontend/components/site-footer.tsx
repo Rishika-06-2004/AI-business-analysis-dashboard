@@ -17,7 +17,7 @@ const columns = [
 
 export function SiteFooter() {
   return (
-    <footer id="learn" className="bg-navy text-white">
+    <footer id="learn" className="relative bg-navy/85 text-white backdrop-blur-2xl border-t border-white/15">
       <div className="mx-auto max-w-[1200px] px-6 py-20">
         <div className="grid gap-14 lg:grid-cols-[1.2fr_1.8fr]">
           <div>
