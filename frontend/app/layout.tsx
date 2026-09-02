@@ -59,6 +59,8 @@ export const viewport: Viewport = {
 }
 
 import { ThemeProvider } from '@/components/theme-provider'
+import { AuthProvider } from '@/components/auth-provider'
+import { AuthModal } from '@/components/auth-modal'
 
 export default function RootLayout({
   children,
@@ -73,8 +75,11 @@ export default function RootLayout({
     >
       <body className="font-sans antialiased bg-background text-foreground transition-colors duration-300">
         <ThemeProvider>
-          {children}
-          {process.env.NODE_ENV === 'production' && <Analytics />}
+          <AuthProvider>
+            {children}
+            <AuthModal />
+            {process.env.NODE_ENV === 'production' && <Analytics />}
+          </AuthProvider>
         </ThemeProvider>
       </body>
     </html>
