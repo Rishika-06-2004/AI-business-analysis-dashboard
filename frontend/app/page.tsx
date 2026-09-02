@@ -11,7 +11,7 @@ export default function Page() {
   return (
     <div className="relative min-h-screen overflow-x-hidden bg-background text-navy selection:bg-teal selection:text-white">
       <SiteHeader />
-      <main className="relative z-10 space-y-12 sm:space-y-16">
+      <main className="relative z-10 space-y-2 sm:space-y-4">
         <Hero />
         <AboutSection />
         <ConnectionSection />
