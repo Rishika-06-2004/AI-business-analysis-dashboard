@@ -10,6 +10,7 @@ const primaryNav = [
   { label: 'About', href: '/#about' },
   { label: 'Connection', href: '/#connection' },
   { label: 'Dashboard', href: '/#dashboard' },
+  { label: 'Pricing', href: '/#pricing' },
   { label: 'About us', href: '/#about-us' },
 ]
 
@@ -40,6 +41,16 @@ export function SiteHeader() {
     { label: 'Learn', href: '/#about' },
   ]
 
+  const formatDisplayName = (firstName: string, lastName?: string) => {
+    let f = firstName ? firstName.trim().charAt(0).toUpperCase() + firstName.trim().slice(1) : ''
+    let l = lastName && lastName !== 'Member' ? lastName.trim().charAt(0).toUpperCase() + lastName.trim().slice(1) : ''
+    if (f.toLowerCase() === 'rishikabhowmick') {
+      f = 'Rishika'
+      l = 'Bhowmick'
+    }
+    return `${f}${l ? ' ' + l : ''}`
+  }
+
   return (
     <header className="fixed inset-x-0 top-0 z-50">
       {/* main bar */}
@@ -50,8 +61,8 @@ export function SiteHeader() {
             : 'border-b-2 border-[#071a3d] bg-white/80 dark:bg-black/80 dark:border-[#c78c06] backdrop-blur-xl shadow-sm'
         }`}
       >
-        <div className="mx-auto flex h-16 max-w-[1200px] items-center justify-between px-6">
-          <a href="/#home" className="flex items-center gap-3">
+        <div className="mx-auto flex h-16 max-w-[1200px] items-center justify-between px-4 sm:px-6">
+          <a href="/#home" className="flex items-center gap-3 shrink-0">
             <span className="relative grid size-8 place-items-center rounded-md bg-[#071a3d] dark:bg-[#c78c06]">
               <span className="block h-3 w-[2px] bg-[#ffee8c] dark:bg-black" />
               <span className="absolute bottom-[9px] left-[9px] block h-[6px] w-[2px] bg-[#ffee8c] dark:bg-white" />
@@ -61,12 +72,12 @@ export function SiteHeader() {
           </a>
 
           <nav aria-label="Primary" className="hidden md:block">
-            <ul className="flex items-center gap-1">
+            <ul className="flex items-center gap-0.5 sm:gap-1 lg:gap-1.5">
               {primaryNav.map((item) => (
                 <li key={item.label}>
                   <a
                     href={item.href}
-                    className="rounded-full px-4 py-2 text-sm font-medium text-[#071a3d]/80 dark:text-[#ddd3d2]/85 transition-colors hover:bg-[#ffee8c] hover:text-[#071a3d] dark:hover:bg-[#22333b] dark:hover:text-[#c78c06]"
+                    className="whitespace-nowrap rounded-full px-2.5 sm:px-3 lg:px-4 py-2 text-xs lg:text-sm font-medium text-[#071a3d]/80 dark:text-[#ddd3d2]/85 transition-colors hover:bg-[#ffee8c] hover:text-[#071a3d] dark:hover:bg-[#22333b] dark:hover:text-[#c78c06]"
                   >
                     {item.label}
                   </a>
@@ -75,7 +86,7 @@ export function SiteHeader() {
             </ul>
           </nav>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
             <ThemeToggle />
 
             {user ? (
@@ -96,16 +107,22 @@ export function SiteHeader() {
                 </button>
 
                 {userDropdownOpen && (
-                  <div className="absolute right-0 mt-2 w-56 rounded-2xl border border-[#ffee8c] bg-white p-3 shadow-xl backdrop-blur-xl dark:border-[#c78c06]/40 dark:bg-[#22333b] z-50">
-                    <div className="border-b border-[#071a3d]/10 pb-2 mb-2 dark:border-[#c78c06]/20">
-                      <p className="text-xs font-semibold text-[#071a3d] dark:text-[#ddd3d2] truncate">
-                        {user.firstName} {user.lastName}
+                  <div className="absolute right-0 mt-2 w-64 sm:w-72 rounded-2xl border-2 border-[#071a3d] bg-[#fce992] p-4 shadow-2xl backdrop-blur-xl dark:border-2 dark:border-[#c49102] dark:bg-[#22333b] z-50">
+                    <div className="space-y-1.5 border-b border-[#071a3d]/20 pb-3 mb-3 dark:border-[#c49102]/40">
+                      <p className="text-xs font-bold text-[#071a3d] dark:text-[#c49102]">
+                        <span className="text-[#071a3d]/80 dark:text-[#c49102]/80 font-semibold">Member : </span>
+                        {formatDisplayName(user.firstName, user.lastName)}
                       </p>
-                      <p className="text-[11px] text-[#071a3d]/60 dark:text-[#ddd3d2]/70 truncate">
+                      <p className="text-xs font-medium text-[#071a3d]/80 dark:text-zinc-300 truncate">
                         {user.email}
                       </p>
-                      <p className="mt-1 text-[10px] text-[#071a3d] dark:text-[#c78c06] font-bold">
-                        Gender: {user.gender}
+                      <p className="text-xs font-bold text-[#071a3d] dark:text-[#c49102]">
+                        <span className="text-[#071a3d]/80 dark:text-[#c49102]/80 font-semibold">Gender : </span>
+                        {user.gender}
+                      </p>
+                      <p className="text-xs font-bold text-[#071a3d] dark:text-[#c49102]">
+                        <span className="text-[#071a3d]/80 dark:text-[#c49102]/80 font-semibold">Country : </span>
+                        {user.country || 'India'}
                       </p>
                     </div>
 
@@ -115,7 +132,7 @@ export function SiteHeader() {
                         logout()
                         setUserDropdownOpen(false)
                       }}
-                      className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-xs font-medium text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/40 transition-colors"
+                      className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-xs font-bold text-red-600 hover:bg-red-500/10 dark:text-red-400 dark:hover:bg-red-950/50 transition-colors"
                     >
                       <LogOut className="size-3.5" />
                       <span>Sign Out</span>
@@ -129,14 +146,14 @@ export function SiteHeader() {
                 <button
                   type="button"
                   onClick={() => openAuthModal('login')}
-                  className="hidden text-sm font-medium text-[#071a3d] dark:text-[#ddd3d2] transition-colors hover:text-[#c78c06] dark:hover:text-[#c78c06] lg:inline"
+                  className="hidden whitespace-nowrap text-xs lg:text-sm font-medium text-[#071a3d] dark:text-[#ddd3d2] transition-colors hover:text-[#c78c06] dark:hover:text-[#c78c06] lg:inline shrink-0"
                 >
                   Sign in
                 </button>
                 <button
                   type="button"
                   onClick={() => openAuthModal('signup')}
-                  className="hidden rounded-full border border-[#071a3d]/30 dark:border-[#c78c06]/50 px-4 py-2 text-sm font-medium text-[#071a3d] dark:text-[#ddd3d2] transition-all hover:bg-[#ffee8c] hover:text-[#071a3d] dark:hover:bg-[#c78c06] dark:hover:text-black sm:inline-flex"
+                  className="hidden h-10 whitespace-nowrap rounded-full border border-[#071a3d]/30 dark:border-[#c78c06]/50 px-3.5 lg:px-4 text-xs lg:text-sm font-medium text-[#071a3d] dark:text-[#ddd3d2] transition-all hover:bg-[#ffee8c] hover:text-[#071a3d] dark:hover:bg-[#c78c06] dark:hover:text-black sm:inline-flex items-center justify-center shrink-0"
                 >
                   Sign Up
                 </button>
@@ -145,7 +162,7 @@ export function SiteHeader() {
 
             <a
               href="/#connection"
-              className="hidden rounded-full bg-[#071a3d] dark:bg-[#c78c06] dark:text-black dark:hover:bg-[#ffee8c] px-5 py-2.5 text-sm font-medium text-white transition-all hover:bg-[#c78c06] hover:text-black sm:inline-flex shadow-sm"
+              className="hidden h-10 whitespace-nowrap rounded-full bg-[#071a3d] dark:bg-[#c78c06] dark:text-black dark:hover:bg-[#ffee8c] px-4 lg:px-5 text-xs lg:text-sm font-medium text-white transition-all hover:bg-[#c78c06] hover:text-black sm:inline-flex items-center justify-center shrink-0 shadow-sm"
             >
               Upload a file
             </a>

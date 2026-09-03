@@ -8,9 +8,9 @@ import {
   EyeOff,
   Lock,
   Mail,
-  Sparkles,
   User,
   Users,
+  Globe,
   AlertCircle,
   Loader2,
   ArrowRight,
@@ -38,6 +38,7 @@ export function AuthForm({
   const [lastName, setLastName] = useState('')
   const [email, setEmail] = useState('')
   const [gender, setGender] = useState('')
+  const [country, setCountry] = useState('')
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
 
@@ -70,6 +71,10 @@ export function AuthForm({
         setError('Please select your gender.')
         return
       }
+      if (!country) {
+        setError('Please select your country.')
+        return
+      }
       if (!password || password.length < 6) {
         setError('Password must be at least 6 characters long.')
         return
@@ -85,6 +90,7 @@ export function AuthForm({
         lastName,
         email,
         gender,
+        country,
         password,
       })
       setLoading(false)
@@ -136,7 +142,6 @@ export function AuthForm({
       {/* Header Badge */}
       <div className="mb-5 text-center">
         <div className="mx-auto mb-2.5 inline-flex items-center gap-2 rounded-full border border-[#071a3d]/20 bg-[#ffee8c]/40 px-3.5 py-1 text-xs font-bold text-[#071a3d] dark:border-[#c78c06]/40 dark:bg-[#c78c06]/20 dark:text-[#c78c06]">
-          <Sparkles className="size-3.5 text-[#071a3d] dark:text-[#c78c06]" />
           <span>{mode === 'signup' ? 'Join Lumen Intelligence' : 'Welcome Back'}</span>
         </div>
         <h2 className="font-serif text-2xl font-bold tracking-tight text-[#071a3d] sm:text-3xl dark:text-[#ddd3d2]">
@@ -209,7 +214,7 @@ export function AuthForm({
                   value={firstName}
                   onChange={(e) => setFirstName(e.target.value)}
                   placeholder="John"
-                  className="w-full rounded-xl border border-[#071a3d]/20 bg-white/90 pl-9 pr-3 py-2.5 text-sm text-[#071a3d] placeholder:text-[#071a3d]/40 focus:border-[#071a3d] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#ffee8c] transition-all dark:border-[#c78c06]/40 dark:bg-[#22333b] dark:text-[#ddd3d2] dark:placeholder:text-[#ddd3d2]/40 dark:focus:border-[#c78c06] dark:focus:ring-[#c78c06]/30"
+                  className="w-full rounded-xl border border-[#071a3d]/20 bg-transparent focus:bg-transparent pl-9 pr-3 py-2.5 text-sm font-bold text-[#071a3d] placeholder:font-normal placeholder:text-[#071a3d]/40 focus:border-[#071a3d] focus:outline-none focus:ring-2 focus:ring-[#ffee8c] transition-all dark:border-[#c78c06]/40 dark:bg-transparent dark:focus:bg-transparent dark:text-[#ffee8c] dark:placeholder:text-[#ddd3d2]/40 dark:focus:border-[#c78c06] dark:focus:ring-[#c78c06]/30"
                 />
               </div>
             </div>
@@ -227,7 +232,7 @@ export function AuthForm({
                   value={lastName}
                   onChange={(e) => setLastName(e.target.value)}
                   placeholder="Doe"
-                  className="w-full rounded-xl border border-[#071a3d]/20 bg-white/90 pl-9 pr-3 py-2.5 text-sm text-[#071a3d] placeholder:text-[#071a3d]/40 focus:border-[#071a3d] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#ffee8c] transition-all dark:border-[#c78c06]/40 dark:bg-[#22333b] dark:text-[#ddd3d2] dark:placeholder:text-[#ddd3d2]/40 dark:focus:border-[#c78c06] dark:focus:ring-[#c78c06]/30"
+                  className="w-full rounded-xl border border-[#071a3d]/20 bg-transparent focus:bg-transparent pl-9 pr-3 py-2.5 text-sm font-bold text-[#071a3d] placeholder:font-normal placeholder:text-[#071a3d]/40 focus:border-[#071a3d] focus:outline-none focus:ring-2 focus:ring-[#ffee8c] transition-all dark:border-[#c78c06]/40 dark:bg-transparent dark:focus:bg-transparent dark:text-[#ffee8c] dark:placeholder:text-[#ddd3d2]/40 dark:focus:border-[#c78c06] dark:focus:ring-[#c78c06]/30"
                 />
               </div>
             </div>
@@ -247,43 +252,105 @@ export function AuthForm({
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@company.com"
-              className="w-full rounded-xl border border-[#071a3d]/20 bg-white/90 pl-9 pr-3 py-2.5 text-sm text-[#071a3d] placeholder:text-[#071a3d]/40 focus:border-[#071a3d] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#ffee8c] transition-all dark:border-[#c78c06]/40 dark:bg-[#22333b] dark:text-[#ddd3d2] dark:placeholder:text-[#ddd3d2]/40 dark:focus:border-[#c78c06] dark:focus:ring-[#c78c06]/30"
+              className="w-full rounded-xl border border-[#071a3d]/20 bg-transparent focus:bg-transparent pl-9 pr-3 py-2.5 text-sm font-bold text-[#071a3d] placeholder:font-normal placeholder:text-[#071a3d]/40 focus:border-[#071a3d] focus:outline-none focus:ring-2 focus:ring-[#ffee8c] transition-all dark:border-[#c78c06]/40 dark:bg-transparent dark:focus:bg-transparent dark:text-[#ffee8c] dark:placeholder:text-[#ddd3d2]/40 dark:focus:border-[#c78c06] dark:focus:ring-[#c78c06]/30"
             />
           </div>
         </div>
 
-        {/* Gender Field (Sign Up mode) */}
+        {/* Gender & Country Fields (Sign Up mode) */}
         {mode === 'signup' && (
-          <div>
-            <label className="mb-1.5 block text-xs font-semibold text-[#071a3d] dark:text-[#ddd3d2]">
-              Gender <span className="text-red-500">*</span>
-            </label>
-            <div className="relative">
-              <Users className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[#071a3d]/50 dark:text-[#ddd3d2]/50" />
-              <select
-                required
-                value={gender}
-                onChange={(e) => setGender(e.target.value)}
-                className="w-full appearance-none rounded-xl border border-[#071a3d]/20 bg-white/90 pl-9 pr-8 py-2.5 text-sm text-[#071a3d] focus:border-[#071a3d] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#ffee8c] transition-all dark:border-[#c78c06]/40 dark:bg-[#22333b] dark:text-[#ddd3d2] dark:focus:border-[#c78c06] dark:focus:ring-[#c78c06]/30"
-              >
-                <option value="" disabled className="dark:bg-[#22333b]">
-                  Select gender
-                </option>
-                <option value="Male" className="dark:bg-[#22333b]">
-                  Male
-                </option>
-                <option value="Female" className="dark:bg-[#22333b]">
-                  Female
-                </option>
-                <option value="Non-binary / Other" className="dark:bg-[#22333b]">
-                  Non-binary / Other
-                </option>
-                <option value="Prefer not to say" className="dark:bg-[#22333b]">
-                  Prefer not to say
-                </option>
-              </select>
-              <div className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[#071a3d]/50 dark:text-[#ddd3d2]/50 text-xs">
-                ▼
+          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+            {/* Gender */}
+            <div>
+              <label className="mb-1.5 block text-xs font-semibold text-[#071a3d] dark:text-[#ddd3d2]">
+                Gender <span className="text-red-500">*</span>
+              </label>
+              <div className="relative">
+                <Users className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[#071a3d]/50 dark:text-[#ddd3d2]/50" />
+                <select
+                  required
+                  value={gender}
+                  onChange={(e) => setGender(e.target.value)}
+                  className="w-full appearance-none rounded-xl border border-[#071a3d]/20 bg-transparent focus:bg-transparent pl-9 pr-8 py-2.5 text-sm font-bold text-[#071a3d] focus:border-[#071a3d] focus:outline-none focus:ring-2 focus:ring-[#ffee8c] transition-all dark:border-[#c78c06]/40 dark:bg-transparent dark:focus:bg-transparent dark:text-[#ffee8c] dark:focus:border-[#c78c06] dark:focus:ring-[#c78c06]/30"
+                >
+                  <option value="" disabled className="bg-white text-[#071a3d] font-normal dark:bg-[#071a3d] dark:text-[#ffee8c]">
+                    Select gender
+                  </option>
+                  <option value="Male" className="bg-white text-[#071a3d] font-normal dark:bg-[#071a3d] dark:text-[#ffee8c]">
+                    Male
+                  </option>
+                  <option value="Female" className="bg-white text-[#071a3d] font-normal dark:bg-[#071a3d] dark:text-[#ffee8c]">
+                    Female
+                  </option>
+                  <option value="Non-binary / Other" className="bg-white text-[#071a3d] font-normal dark:bg-[#071a3d] dark:text-[#ffee8c]">
+                    Non-binary / Other
+                  </option>
+                  <option value="Prefer not to say" className="bg-white text-[#071a3d] font-normal dark:bg-[#071a3d] dark:text-[#ffee8c]">
+                    Prefer not to say
+                  </option>
+                </select>
+                <div className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[#071a3d]/50 dark:text-[#ddd3d2]/50 text-xs">
+                  ▼
+                </div>
+              </div>
+            </div>
+
+            {/* Country */}
+            <div>
+              <label className="mb-1.5 block text-xs font-semibold text-[#071a3d] dark:text-[#ddd3d2]">
+                Country <span className="text-red-500">*</span>
+              </label>
+              <div className="relative">
+                <Globe className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[#071a3d]/50 dark:text-[#ddd3d2]/50" />
+                <select
+                  required
+                  value={country}
+                  onChange={(e) => setCountry(e.target.value)}
+                  className="w-full appearance-none rounded-xl border border-[#071a3d]/20 bg-transparent focus:bg-transparent pl-9 pr-8 py-2.5 text-sm font-bold text-[#071a3d] focus:border-[#071a3d] focus:outline-none focus:ring-2 focus:ring-[#ffee8c] transition-all dark:border-[#c78c06]/40 dark:bg-transparent dark:focus:bg-transparent dark:text-[#ffee8c] dark:focus:border-[#c78c06] dark:focus:ring-[#c78c06]/30"
+                >
+                  <option value="" disabled className="bg-white text-[#071a3d] font-normal dark:bg-[#071a3d] dark:text-[#ffee8c]">
+                    Select country
+                  </option>
+                  <option value="United States" className="bg-white text-[#071a3d] font-normal dark:bg-[#071a3d] dark:text-[#ffee8c]">
+                    United States
+                  </option>
+                  <option value="India" className="bg-white text-[#071a3d] font-normal dark:bg-[#071a3d] dark:text-[#ffee8c]">
+                    India
+                  </option>
+                  <option value="United Kingdom" className="bg-white text-[#071a3d] font-normal dark:bg-[#071a3d] dark:text-[#ffee8c]">
+                    United Kingdom
+                  </option>
+                  <option value="Canada" className="bg-white text-[#071a3d] font-normal dark:bg-[#071a3d] dark:text-[#ffee8c]">
+                    Canada
+                  </option>
+                  <option value="Australia" className="bg-white text-[#071a3d] font-normal dark:bg-[#071a3d] dark:text-[#ffee8c]">
+                    Australia
+                  </option>
+                  <option value="Germany" className="bg-white text-[#071a3d] font-normal dark:bg-[#071a3d] dark:text-[#ffee8c]">
+                    Germany
+                  </option>
+                  <option value="France" className="bg-white text-[#071a3d] font-normal dark:bg-[#071a3d] dark:text-[#ffee8c]">
+                    France
+                  </option>
+                  <option value="Japan" className="bg-white text-[#071a3d] font-normal dark:bg-[#071a3d] dark:text-[#ffee8c]">
+                    Japan
+                  </option>
+                  <option value="Brazil" className="bg-white text-[#071a3d] font-normal dark:bg-[#071a3d] dark:text-[#ffee8c]">
+                    Brazil
+                  </option>
+                  <option value="Singapore" className="bg-white text-[#071a3d] font-normal dark:bg-[#071a3d] dark:text-[#ffee8c]">
+                    Singapore
+                  </option>
+                  <option value="United Arab Emirates" className="bg-white text-[#071a3d] font-normal dark:bg-[#071a3d] dark:text-[#ffee8c]">
+                    United Arab Emirates
+                  </option>
+                  <option value="Other" className="bg-white text-[#071a3d] font-normal dark:bg-[#071a3d] dark:text-[#ffee8c]">
+                    Other
+                  </option>
+                </select>
+                <div className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[#071a3d]/50 dark:text-[#ddd3d2]/50 text-xs">
+                  ▼
+                </div>
               </div>
             </div>
           </div>
@@ -316,7 +383,7 @@ export function AuthForm({
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="••••••••"
-              className="w-full rounded-xl border border-[#071a3d]/20 bg-white/90 pl-9 pr-10 py-2.5 text-sm text-[#071a3d] placeholder:text-[#071a3d]/40 focus:border-[#071a3d] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#ffee8c] transition-all dark:border-[#c78c06]/40 dark:bg-[#22333b] dark:text-[#ddd3d2] dark:placeholder:text-[#ddd3d2]/40 dark:focus:border-[#c78c06] dark:focus:ring-[#c78c06]/30"
+              className="w-full rounded-xl border border-[#071a3d]/20 bg-transparent focus:bg-transparent pl-9 pr-10 py-2.5 text-sm font-bold text-[#071a3d] placeholder:font-normal placeholder:text-[#071a3d]/40 focus:border-[#071a3d] focus:outline-none focus:ring-2 focus:ring-[#ffee8c] transition-all dark:border-[#c78c06]/40 dark:bg-transparent dark:focus:bg-transparent dark:text-[#ffee8c] dark:placeholder:text-[#ddd3d2]/40 dark:focus:border-[#c78c06] dark:focus:ring-[#c78c06]/30"
             />
             <button
               type="button"
@@ -343,7 +410,7 @@ export function AuthForm({
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 placeholder="••••••••"
-                className="w-full rounded-xl border border-[#071a3d]/20 bg-white/90 pl-9 pr-10 py-2.5 text-sm text-[#071a3d] placeholder:text-[#071a3d]/40 focus:border-[#071a3d] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#ffee8c] transition-all dark:border-[#c78c06]/40 dark:bg-[#22333b] dark:text-[#ddd3d2] dark:placeholder:text-[#ddd3d2]/40 dark:focus:border-[#c78c06] dark:focus:ring-[#c78c06]/30"
+                className="w-full rounded-xl border border-[#071a3d]/20 bg-transparent focus:bg-transparent pl-9 pr-10 py-2.5 text-sm font-bold text-[#071a3d] placeholder:font-normal placeholder:text-[#071a3d]/40 focus:border-[#071a3d] focus:outline-none focus:ring-2 focus:ring-[#ffee8c] transition-all dark:border-[#c78c06]/40 dark:bg-transparent dark:focus:bg-transparent dark:text-[#ffee8c] dark:placeholder:text-[#ddd3d2]/40 dark:focus:border-[#c78c06] dark:focus:ring-[#c78c06]/30"
               />
               <button
                 type="button"

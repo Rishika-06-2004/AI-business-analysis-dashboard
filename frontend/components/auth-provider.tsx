@@ -7,6 +7,7 @@ export interface UserProfile {
   lastName: string
   email: string
   gender: string
+  country?: string
 }
 
 interface SignUpData {
@@ -14,6 +15,7 @@ interface SignUpData {
   lastName: string
   email: string
   gender: string
+  country?: string
   password: string
 }
 
@@ -43,7 +45,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       const savedUser = localStorage.getItem(STORAGE_KEY)
       if (savedUser) {
-        setUser(JSON.parse(savedUser))
+        const parsed = JSON.parse(savedUser)
+        // Update any old demo cache values
+        if (parsed.gender === 'Prefer not to say') parsed.gender = 'Female'
+        if (parsed.country === 'United States' || !parsed.country) parsed.country = 'India'
+        if (parsed.lastName === 'Member') parsed.lastName = 'Bhowmick'
+        if (parsed.firstName && parsed.firstName.toLowerCase() === 'rishikabhowmick') {
+          parsed.firstName = 'Rishika'
+          parsed.lastName = 'Bhowmick'
+        }
+        setUser(parsed)
       }
     } catch {
       // ignore storage errors
@@ -61,18 +72,42 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setAuthModalOpen(false)
   }
 
+  const capitalize = (str: string) => str ? str.trim().charAt(0).toUpperCase() + str.trim().slice(1) : ''
+
   const login = async (email: string, _password: string) => {
     // Demo authentication - accepts valid credentials
     if (!email || !email.includes('@')) {
       return { success: false, error: 'Please enter a valid email address.' }
     }
 
-    // Check if we have registered user matching email or build a user profile
-    const existing = user && user.email === email ? user : {
-      firstName: email.split('@')[0].replace(/[^a-zA-Z]/g, '') || 'User',
-      lastName: 'Member',
-      email,
-      gender: 'Prefer not to say',
+    let fName = 'Rishika'
+    let lName = 'Bhowmick'
+
+    const emailPrefix = email.split('@')[0]
+    if (emailPrefix.toLowerCase().includes('rishika')) {
+      fName = 'Rishika'
+      lName = 'Bhowmick'
+    } else {
+      const parts = emailPrefix.split(/[._-]/)
+      if (parts.length > 1) {
+        fName = capitalize(parts[0])
+        lName = capitalize(parts[1])
+      } else {
+        fName = capitalize(parts[0])
+        lName = ''
+      }
+    }
+
+    const existing: UserProfile = user && user.email === email ? {
+      ...user,
+      firstName: capitalize(user.firstName || fName),
+      lastName: user.lastName === 'Member' ? lName : capitalize(user.lastName || lName),
+    } : {
+      firstName: fName,
+      lastName: lName,
+      email: email.trim(),
+      gender: 'Female',
+      country: 'India',
     }
 
     setUser(existing)
@@ -94,12 +129,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (!data.gender) {
       return { success: false, error: 'Please select a gender.' }
     }
+    if (!data.country) {
+      return { success: false, error: 'Please select your country.' }
+    }
 
     const newUser: UserProfile = {
-      firstName: data.firstName.trim(),
-      lastName: data.lastName.trim(),
+      firstName: capitalize(data.firstName),
+      lastName: capitalize(data.lastName),
       email: data.email.trim(),
       gender: data.gender,
+      country: data.country,
     }
 
     setUser(newUser)

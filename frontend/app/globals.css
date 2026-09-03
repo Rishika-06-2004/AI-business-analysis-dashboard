@@ -136,6 +136,48 @@
     background: #ffee8c;
     color: #071a3d;
   }
+  /* Input text and autofill styling */
+  input,
+  select,
+  textarea {
+    color: #071a3d;
+    -webkit-text-fill-color: #071a3d;
+  }
+
+  .dark input,
+  .dark select,
+  .dark textarea {
+    color: #ffee8c !important;
+    -webkit-text-fill-color: #ffee8c !important;
+  }
+
+  input:-webkit-autofill,
+  input:-webkit-autofill:hover,
+  input:-webkit-autofill:focus,
+  input:-webkit-autofill:active,
+  select:-webkit-autofill,
+  select:-webkit-autofill:hover,
+  select:-webkit-autofill:focus,
+  select:-webkit-autofill:active {
+    -webkit-background-clip: text !important;
+    -webkit-text-fill-color: #071a3d !important;
+    transition: background-color 50000s ease-in-out 0s !important;
+    background-color: transparent !important;
+  }
+
+  .dark input:-webkit-autofill,
+  .dark input:-webkit-autofill:hover,
+  .dark input:-webkit-autofill:focus,
+  .dark input:-webkit-autofill:active,
+  .dark select:-webkit-autofill,
+  .dark select:-webkit-autofill:hover,
+  .dark select:-webkit-autofill:focus,
+  .dark select:-webkit-autofill:active {
+    -webkit-background-clip: text !important;
+    -webkit-text-fill-color: #ffee8c !important;
+    transition: background-color 50000s ease-in-out 0s !important;
+    background-color: transparent !important;
+  }
 }
 
 @utility glass {
