@@ -27,6 +27,17 @@ export function SiteHeader() {
     return () => window.removeEventListener('scroll', onScroll)
   }, [])
 
+  useEffect(() => {
+    if (open) {
+      document.body.style.overflow = 'hidden'
+    } else {
+      document.body.style.overflow = ''
+    }
+    return () => {
+      document.body.style.overflow = ''
+    }
+  }, [open])
+
   const utilityNav = [
     {
       label: 'Login',
@@ -146,7 +157,7 @@ export function SiteHeader() {
                 <button
                   type="button"
                   onClick={() => openAuthModal('login')}
-                  className="hidden whitespace-nowrap text-xs lg:text-sm font-medium text-[#071a3d] dark:text-[#ddd3d2] transition-colors hover:text-[#c78c06] dark:hover:text-[#c78c06] lg:inline shrink-0"
+                  className="hidden h-10 whitespace-nowrap rounded-full border border-[#071a3d]/30 dark:border-[#c78c06]/50 px-3.5 lg:px-4 text-xs lg:text-sm font-medium text-[#071a3d] dark:text-[#ddd3d2] transition-all hover:bg-[#ffee8c] hover:text-[#071a3d] dark:hover:bg-[#c78c06] dark:hover:text-black sm:inline-flex items-center justify-center shrink-0"
                 >
                   Sign in
                 </button>
@@ -179,61 +190,118 @@ export function SiteHeader() {
         </div>
       </div>
 
-      {/* Mobile Menu */}
+      {/* Right Side Mobile Drawer (Sheet) */}
       {open ? (
-        <div className="border-b border-[#071a3d]/15 bg-white/95 backdrop-blur-2xl shadow-xl md:hidden dark:bg-black/95 dark:border-[#c78c06]/30">
-          <div className="mx-auto max-w-[1200px] px-6 py-6">
-            <ul className="grid gap-1">
-              {primaryNav.map((item) => (
-                <li key={item.label}>
-                  <a
-                    href={item.href}
-                    onClick={() => setOpen(false)}
-                    className="block rounded-lg px-3 py-2.5 text-[#071a3d] dark:text-[#ddd3d2] hover:bg-[#ffee8c]/40 dark:hover:bg-[#22333b]"
-                  >
-                    {item.label}
-                  </a>
-                </li>
-              ))}
-            </ul>
-            <div className="mt-4 border-t border-[#071a3d]/10 dark:border-[#c78c06]/20 pt-4">
-              <div className="flex flex-col gap-2">
-                {!user ? (
-                  <>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setOpen(false)
-                        openAuthModal('login')
-                      }}
-                      className="w-full rounded-xl border border-[#071a3d]/30 dark:border-[#c78c06]/50 py-2.5 text-sm font-medium text-[#071a3d] dark:text-[#ddd3d2]"
-                    >
-                      Sign In
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setOpen(false)
-                        openAuthModal('signup')
-                      }}
-                      className="w-full rounded-xl bg-[#071a3d] dark:bg-[#c78c06] dark:text-black py-2.5 text-sm font-medium text-white"
-                    >
-                      Sign Up
-                    </button>
-                  </>
-                ) : (
+        <div className="fixed inset-0 z-50 md:hidden">
+          {/* Backdrop Overlay - click outside to close */}
+          <div
+            className="fixed inset-0 bg-black/60 backdrop-blur-xs transition-opacity animate-in fade-in duration-300"
+            onClick={() => setOpen(false)}
+            aria-hidden="true"
+          />
+
+          {/* Right Drawer Panel */}
+          <div className="fixed inset-y-0 right-0 z-10 flex w-[280px] sm:w-[320px] flex-col justify-between border-l border-[#071a3d]/20 bg-white p-6 shadow-2xl transition-transform animate-in slide-in-from-right duration-300 dark:border-[#c78c06]/30 dark:bg-[#0c1421] dark:text-[#ddd3d2]">
+            {/* Header & Nav */}
+            <div className="space-y-6">
+              {/* Drawer Top Bar */}
+              <div className="flex items-center justify-between border-b border-[#071a3d]/10 pb-4 dark:border-[#c78c06]/20">
+                <a href="/#home" onClick={() => setOpen(false)} className="flex items-center gap-2">
+                  <span className="relative grid size-7 place-items-center rounded-md bg-[#071a3d] dark:bg-[#c78c06]">
+                    <span className="block h-2.5 w-[2px] bg-[#ffee8c] dark:bg-black" />
+                    <span className="absolute bottom-[7px] left-[7px] block h-[5px] w-[2px] bg-[#ffee8c] dark:bg-white" />
+                    <span className="absolute right-[7px] bottom-[7px] block h-[7px] w-[2px] bg-white/70 dark:bg-black" />
+                  </span>
+                  <span className="font-serif text-lg font-bold text-[#071a3d] dark:text-[#ddd3d2]">Lumen</span>
+                </a>
+                <button
+                  type="button"
+                  onClick={() => setOpen(false)}
+                  className="grid size-8 place-items-center rounded-full text-[#071a3d] hover:bg-[#ffee8c]/50 dark:text-[#ddd3d2] dark:hover:bg-[#22333b]"
+                  aria-label="Close menu"
+                >
+                  <X className="size-5" />
+                </button>
+              </div>
+
+              {/* Navigation Links */}
+              <nav aria-label="Mobile Navigation">
+                <ul className="grid gap-1">
+                  {primaryNav.map((item) => (
+                    <li key={item.label}>
+                      <a
+                        href={item.href}
+                        onClick={() => setOpen(false)}
+                        className="block rounded-xl px-3.5 py-2.5 text-sm font-semibold text-[#071a3d] transition-colors hover:bg-[#ffee8c] dark:text-[#ddd3d2] dark:hover:bg-[#22333b] dark:hover:text-[#c78c06]"
+                      >
+                        {item.label}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </nav>
+
+              {/* Upload a file mobile button */}
+              <div className="pt-2">
+                <a
+                  href="/#connection"
+                  onClick={() => setOpen(false)}
+                  className="flex h-10 w-full items-center justify-center rounded-xl bg-[#071a3d] text-xs font-bold text-white transition-all hover:bg-[#c78c06] hover:text-black dark:bg-[#c78c06] dark:text-black dark:hover:bg-[#ffee8c]"
+                >
+                  Upload a file
+                </a>
+              </div>
+            </div>
+
+            {/* Bottom Drawer Footer (Sign In / Sign Up or Sign Out) */}
+            <div className="border-t border-[#071a3d]/15 pt-4 dark:border-[#c78c06]/20 space-y-3">
+              {user ? (
+                <>
+                  <div className="rounded-xl border border-[#071a3d]/20 bg-[#fce992] p-3 text-xs font-bold text-[#071a3d] dark:border-[#c49102]/50 dark:bg-[#22333b] dark:text-[#c49102]">
+                    <p className="truncate">
+                      <span className="text-[#071a3d]/70 dark:text-[#c49102]/80 font-semibold">Member : </span>
+                      {formatDisplayName(user.firstName, user.lastName)}
+                    </p>
+                    <p className="text-[11px] font-normal text-[#071a3d]/70 dark:text-zinc-400 truncate">
+                      {user.email}
+                    </p>
+                  </div>
                   <button
                     type="button"
                     onClick={() => {
                       logout()
                       setOpen(false)
                     }}
-                    className="w-full rounded-xl border border-red-500/30 bg-red-500/10 py-2.5 text-sm font-medium text-red-600 dark:text-red-400"
+                    className="flex w-full items-center justify-center gap-2 rounded-xl border border-red-500/30 bg-red-500/10 py-2.5 text-xs font-bold text-red-600 hover:bg-red-500/20 dark:text-red-400 dark:hover:bg-red-950/50 transition-colors"
                   >
-                    Sign Out ({user.firstName})
+                    <LogOut className="size-4" />
+                    <span>Sign Out</span>
                   </button>
-                )}
-              </div>
+                </>
+              ) : (
+                <div className="flex flex-col gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setOpen(false)
+                      openAuthModal('login')
+                    }}
+                    className="w-full rounded-xl border border-[#071a3d]/30 py-2.5 text-xs font-bold text-[#071a3d] transition-all hover:bg-[#ffee8c] dark:border-[#c78c06]/50 dark:text-[#ddd3d2] dark:hover:bg-[#c78c06] dark:hover:text-black"
+                  >
+                    Sign In
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setOpen(false)
+                      openAuthModal('signup')
+                    }}
+                    className="w-full rounded-xl bg-[#071a3d] py-2.5 text-xs font-bold text-white transition-all hover:bg-[#c78c06] hover:text-black dark:bg-[#c78c06] dark:text-black dark:hover:bg-[#ffee8c]"
+                  >
+                    Sign Up
+                  </button>
+                </div>
+              )}
             </div>
           </div>
         </div>

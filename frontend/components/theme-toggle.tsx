@@ -22,14 +22,14 @@ export function ThemeToggle() {
     <button
       type="button"
       onClick={toggleTheme}
-      className="relative flex size-9 items-center justify-center rounded-full border border-navy/15 bg-white/70 text-navy transition-all hover:bg-navy hover:text-white dark:border-white/20 dark:bg-slate-800/80 dark:text-slate-200 dark:hover:bg-teal dark:hover:text-white shadow-xs focus-visible:outline-none"
+      className="group relative flex size-9 items-center justify-center rounded-full border border-[#071a3d]/20 bg-white/70 text-[#071a3d] transition-all hover:bg-[#ffee8c] hover:text-[#071a3d] dark:border-[#c78c06]/40 dark:bg-slate-800/80 dark:text-[#ffee8c] dark:hover:bg-[#c78c06] dark:hover:text-black shadow-xs focus-visible:outline-none"
       title={`Switch to ${theme === 'light' ? 'dark' : 'light'} mode`}
       aria-label="Toggle theme"
     >
       {theme === 'light' ? (
-        <Moon className="size-4 transition-transform duration-300 hover:rotate-12" />
+        <Moon className="size-4 transition-transform duration-300 group-hover:rotate-12 group-hover:text-[#071a3d]" />
       ) : (
-        <Sun className="size-4 text-amber-300 transition-transform duration-300 hover:rotate-45" />
+        <Sun className="size-4 text-amber-300 group-hover:text-black transition-transform duration-300 group-hover:rotate-45" />
       )}
     </button>
   )
