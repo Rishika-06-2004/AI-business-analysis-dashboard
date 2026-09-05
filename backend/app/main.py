@@ -2,14 +2,14 @@ import os
 import psycopg
 from dotenv import load_dotenv
 
-load_dotenv("backend/.env")
+load_dotenv()
 
 database_url = os.getenv("DATABASE_URL")
 
 try:
     connection = psycopg.connect(database_url)
-
     print("✅ PostgreSQL connection successful!")
+    
 
     with connection.cursor() as cursor:
         cursor.execute("""

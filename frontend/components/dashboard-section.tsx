@@ -209,11 +209,11 @@ export function DashboardSection() {
             <div className="absolute bottom-4 right-4 sm:bottom-6 sm:right-6 z-20">
               <Link
                 href="/full_dashboard"
-                className="inline-flex items-center gap-2.5 rounded-full bg-[#ffee8c] text-[#071a3d] border border-[#071a3d] dark:bg-[#c78c06] dark:text-black dark:border-[#c78c06] px-6 py-3 font-mono text-[13px] font-bold shadow-2xl hover:bg-[#071a3d] hover:text-white dark:hover:bg-[#ffee8c] transition-all duration-300 hover:scale-105 group/btn"
+                className="inline-flex items-center gap-2.5 rounded-full bg-[#ffee8c] text-[#071a3d] border border-[#071a3d] dark:bg-[#c78c06] dark:text-black dark:border-[#c78c06] px-6 py-3 font-mono text-[13px] font-bold shadow-2xl hover:bg-[#071a3d] hover:text-white dark:hover:bg-[#ffee8c] dark:hover:text-black transition-all duration-300 hover:scale-105 group/btn"
               >
-                <Eye className="size-4 text-[#071a3d] group-hover/btn:scale-110 transition-transform" />
+                <Eye className="size-4 transition-transform group-hover/btn:scale-110" />
                 <span>VIEW</span>
-                <ArrowUpRight className="size-4 text-[#071a3d] transition-transform group-hover/btn:translate-x-0.5 group-hover/btn:-translate-y-0.5" />
+                <ArrowUpRight className="size-4 transition-transform group-hover/btn:translate-x-0.5 group-hover/btn:-translate-y-0.5" />
               </Link>
             </div>
           </div>
