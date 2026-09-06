@@ -42,3 +42,11 @@ next-env.d.ts
 
 
 backend/.env
+
+# Python
+__pycache__/
+*.py[cod]
+
+# Python virtual environment
+venv/
+.venv/
