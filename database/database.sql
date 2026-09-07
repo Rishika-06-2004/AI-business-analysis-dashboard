@@ -19,16 +19,34 @@ CREATE TABLE IF NOT EXISTS organizations (
 
 CREATE TABLE IF NOT EXISTS users (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    organization_id UUID NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+
+    organization_id UUID NOT NULL
+        REFERENCES organizations(id)
+        ON DELETE CASCADE,
+
+    first_name VARCHAR(75) NOT NULL,
+    last_name VARCHAR(75) NOT NULL,
+
     full_name VARCHAR(150) NOT NULL,
+
     email VARCHAR(255) NOT NULL,
-    password_hash TEXT,
+
+    gender VARCHAR(30) NOT NULL,
+    country VARCHAR(100) NOT NULL,
+
+    password_hash TEXT NOT NULL,
+
     role VARCHAR(30) NOT NULL DEFAULT 'member'
         CHECK (role IN ('owner', 'admin', 'analyst', 'member', 'viewer')),
+
     is_active BOOLEAN NOT NULL DEFAULT TRUE,
+
     last_login_at TIMESTAMPTZ,
+
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+
     UNIQUE (organization_id, email)
 );
 
