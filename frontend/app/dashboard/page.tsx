@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { ThemeToggle } from '@/components/theme-toggle'
 import { useAuth } from '@/components/auth-provider'
@@ -11,6 +11,7 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  Command,
   DollarSign,
   Download,
   FileText,
@@ -18,6 +19,7 @@ import {
   Globe,
   HelpCircle,
   LayoutDashboard,
+  Lightbulb,
   LogOut,
   Menu,
   Package,
@@ -25,6 +27,7 @@ import {
   Search,
   Settings,
   ShoppingBag,
+  Sparkles,
   Target,
   TrendingUp,
   UserCheck,
@@ -42,6 +45,20 @@ export default function FullDashboardPage() {
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false)
   const [userMenuOpen, setUserMenuOpen] = useState(false)
   const [isExporting, setIsExporting] = useState(false)
+  const [aiQuery, setAiQuery] = useState('')
+
+  // Keyboard shortcut for Cmd/Ctrl + K
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+        e.preventDefault()
+        const input = document.getElementById('ai-search-input') as HTMLInputElement
+        if (input) input.focus()
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [])
 
   // Functional Export Report CSV Generator
   const handleExportReport = () => {
@@ -404,6 +421,49 @@ export default function FullDashboardPage() {
         {/* ========================================== */}
         {activeNav === 'Dashboard' ? (
           <>
+            {/* AI SEARCH BAR & PROMPT SUGGESTION PORTION */}
+            <section className="space-y-3">
+              {/* Search Bar Input Container */}
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault()
+                  if (aiQuery.trim()) {
+                    alert(`Analyzing query: "${aiQuery}"...`)
+                  }
+                }}
+                className="relative flex items-center"
+              >
+                <div className="absolute left-4 flex items-center gap-2 pointer-events-none text-[#071a3d]/60 dark:text-[#c78c06]">
+                  <Sparkles className="size-4 animate-pulse text-[#c78c06] dark:text-[#ffee8c]" />
+                </div>
+                <input
+                  id="ai-search-input"
+                  type="text"
+                  value={aiQuery}
+                  onChange={(e) => setAiQuery(e.target.value)}
+                  placeholder="Ask AI about your business..."
+                  className="w-full rounded-2xl border-2 border-[#071a3d]/20 bg-white/90 pl-11 pr-20 py-3.5 text-sm font-semibold text-[#071a3d] placeholder:font-normal placeholder:text-[#071a3d]/50 focus:border-[#071a3d] focus:outline-none focus:ring-4 focus:ring-[#ffee8c]/50 transition-all dark:border-[#c78c06]/40 dark:bg-[#192434] dark:text-[#ddd3d2] dark:placeholder:text-[#ddd3d2]/50 dark:focus:border-[#c78c06] dark:focus:ring-[#c78c06]/20 shadow-md"
+                />
+                <div className="absolute right-4 flex items-center gap-1.5 pointer-events-none rounded-lg border border-[#071a3d]/20 bg-[#fdf7d3] px-2 py-1 text-[11px] font-mono font-bold text-[#071a3d]/70 dark:border-[#c78c06]/40 dark:bg-[#121c2b] dark:text-[#c78c06]">
+                  <Command className="size-3" />
+                  <span>K</span>
+                </div>
+              </form>
+
+              {/* Try AI Question Suggestion Card */}
+              <div className="flex items-center gap-2.5 rounded-2xl border border-[#ffee8c] bg-[#ffee8c]/30 px-4 py-2.5 text-xs font-semibold text-[#071a3d] dark:border-[#c78c06]/30 dark:bg-[#1a2738]/80 dark:text-[#ddd3d2] shadow-xs">
+                <Lightbulb className="size-4 shrink-0 text-[#c78c06] dark:text-[#ffee8c]" />
+                <span className="text-[#071a3d]/70 dark:text-[#ddd3d2]/70 font-medium">Try:</span>
+                <button
+                  type="button"
+                  onClick={() => setAiQuery('Why did revenue decrease this month?')}
+                  className="hover:underline text-[#071a3d] dark:text-[#ffee8c] font-bold text-left cursor-pointer"
+                >
+                  "Why did revenue decrease this month?"
+                </button>
+              </div>
+            </section>
+
             {/* ROW 1: 5 TOP KPI CARDS */}
             <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
               <div className="rounded-2xl bg-white/90 dark:bg-[#192434] border border-[#ffee8c] dark:border-[#c78c06]/30 p-4 shadow-sm flex flex-col justify-between">
