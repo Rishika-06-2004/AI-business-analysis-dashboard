@@ -135,27 +135,67 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return { success: true }
   }
 
+ 
   const signup = async (data: SignUpData) => {
-    if (!data.email || !data.email.includes('@')) {
-      return { success: false, error: 'Please enter a valid email address.' }
-    }
-    if (!data.firstName.trim() || !data.lastName.trim()) {
-      return { success: false, error: 'First and last name are required.' }
-    }
-    if (!data.gender) {
-      return { success: false, error: 'Please select a gender.' }
-    }
-    if (!data.country) {
-      return { success: false, error: 'Please select your country.' }
+  if (!data.email || !data.email.includes('@')) {
+    return { success: false, error: 'Please enter a valid email address.' }
+  }
+
+  if (!data.firstName.trim() || !data.lastName.trim()) {
+    return { success: false, error: 'First and last name are required.' }
+  }
+
+  if (!data.gender) {
+    return { success: false, error: 'Please select a gender.' }
+  }
+
+  if (!data.country) {
+    return { success: false, error: 'Please select your country.' }
+  }
+
+  try {
+    const response = await fetch('http://127.0.0.1:8000/auth/signup', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        first_name: data.firstName.trim(),
+        last_name: data.lastName.trim(),
+        email: data.email.trim(),
+        gender: data.gender,
+        country: data.country,
+        password: data.password,
+
+        in_organization: data.inOrganization || 'no',
+
+        organization_name: data.organizationName || null,
+        industry: data.industry || null,
+        org_address: data.orgAddress || null,
+        org_country: data.orgCountry || null,
+        org_state: data.orgState || null,
+        org_city: data.orgCity || null,
+        org_zip_code: data.orgZipCode || null,
+      }),
+    })
+
+    const result = await response.json()
+
+    if (!response.ok) {
+      return {
+        success: false,
+        error: result.detail || 'Failed to create account.',
+      }
     }
 
+    // Create the frontend user profile
     const newUser: UserProfile = {
       firstName: capitalize(data.firstName),
       lastName: capitalize(data.lastName),
       email: data.email.trim(),
       gender: data.gender,
       country: data.country,
-      inOrganization: data.inOrganization,
+      inOrganization: data.inOrganization || 'no',
       organizationName: data.organizationName,
       industry: data.industry,
       orgAddress: data.orgAddress,
@@ -166,13 +206,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
 
     setUser(newUser)
+
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(newUser))
     } catch {
-      // ignore
+      // ignore storage errors
     }
+
     return { success: true }
+  } catch (error) {
+    console.error('Signup error:', error)
+
+    return {
+      success: false,
+      error: 'Unable to connect to the server. Please make sure the backend is running.',
+    }
   }
+}
 
   const logout = () => {
     setUser(null)

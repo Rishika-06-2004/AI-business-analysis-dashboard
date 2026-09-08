@@ -1,0 +1,28 @@
+from pydantic import BaseModel, EmailStr
+from typing import Optional, Literal
+
+
+class SignupRequest(BaseModel):
+    # Personal information
+    first_name: str
+    last_name: str
+    email: EmailStr
+    gender: str
+    country: str
+    password: str
+
+    # Organization information
+    in_organization: Literal["yes", "no"] = "no"
+
+    organization_name: Optional[str] = None
+    industry: Optional[str] = None
+    org_address: Optional[str] = None
+    org_country: Optional[str] = None
+    org_state: Optional[str] = None
+    org_city: Optional[str] = None
+    org_zip_code: Optional[str] = None
+
+
+
+
+    

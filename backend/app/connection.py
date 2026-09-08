@@ -4,30 +4,12 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-database_url = os.getenv("DATABASE_URL")
 
-try:
-    connection = psycopg.connect(database_url)
-    print("✅ PostgreSQL connection successful!")
-    
+DATABASE_URL = os.getenv("DATABASE_URL")
 
-    with connection.cursor() as cursor:
-        cursor.execute("""
-            SELECT table_name
-            FROM information_schema.tables
-            WHERE table_schema = 'public'
-            ORDER BY table_name;
-        """)
 
-        tables = cursor.fetchall()
+def get_connection():
+    if not DATABASE_URL:
+        raise RuntimeError("DATABASE_URL is not configured.")
 
-        print("\n📋 Tables in ai_business_dashboard:")
-
-        for table in tables:
-            print(" -", table[0])
-
-    connection.close()
-
-except Exception as error:
-    print("❌ Database connection failed!")
-    print(error)
+    return psycopg.connect(DATABASE_URL)
