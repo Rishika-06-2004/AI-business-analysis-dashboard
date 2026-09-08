@@ -2,6 +2,7 @@
 
 import { useRef, useState } from 'react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { ThemeToggle } from '@/components/theme-toggle'
 import { useAuth } from '@/components/auth-provider'
 import {
@@ -19,6 +20,7 @@ import {
   Globe,
   HelpCircle,
   LayoutDashboard,
+  Loader2,
   LogOut,
   Menu,
   Package,
@@ -36,6 +38,7 @@ import {
 } from 'lucide-react'
 
 export default function FullDashboardPage() {
+  const router = useRouter()
   const { user, openAuthModal, logout } = useAuth()
 
   // Navigation & Control States
@@ -47,7 +50,25 @@ export default function FullDashboardPage() {
   const [isExporting, setIsExporting] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
   const [attachedFile, setAttachedFile] = useState<File | null>(null)
+  const [isSearching, setIsSearching] = useState(false)
   const searchFileInputRef = useRef<HTMLInputElement>(null)
+
+  // Redirect to Assistant Page with query state
+  const handleAiSearch = (queryText?: string) => {
+    const q = (queryText ?? searchQuery).trim()
+    if (!q && !attachedFile) return
+
+    setIsSearching(true)
+
+    // Simulate thinking state before redirecting to assistant
+    setTimeout(() => {
+      const params = new URLSearchParams()
+      if (q) params.set('q', q)
+      if (attachedFile) params.set('fileName', attachedFile.name)
+
+      router.push(`/assistant?${params.toString()}`)
+    }, 900)
+  }
 
   // Functional Export Report CSV Generator
   const handleExportReport = () => {
@@ -439,12 +460,8 @@ export default function FullDashboardPage() {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               onKeyDown={(e) => {
-                if (e.key === 'Enter' && (searchQuery.trim() || attachedFile)) {
-                  alert(
-                    attachedFile
-                      ? `AI Assistant analyzing attached file: ${attachedFile.name} with query: "${searchQuery}"`
-                      : `AI Assistant searching for: "${searchQuery}"`
-                  )
+                if (e.key === 'Enter') {
+                  handleAiSearch()
                 }
               }}
               placeholder={attachedFile ? `File: ${attachedFile.name} — Ask anything...` : "Ask AI assistant or search metrics..."}
@@ -472,19 +489,21 @@ export default function FullDashboardPage() {
             {/* Right Action AI Search Button */}
             <button
               type="button"
-              onClick={() => {
-                if (searchQuery.trim() || attachedFile) {
-                  alert(
-                    attachedFile
-                      ? `AI Assistant analyzing attached file: ${attachedFile.name} with query: "${searchQuery}"`
-                      : `AI Assistant analyzing query: "${searchQuery}"`
-                  )
-                }
-              }}
-              className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1.5 rounded-xl bg-[#071a3d] text-white dark:bg-[#c78c06] dark:text-black px-4 py-2 text-xs font-bold hover:bg-[#ffee8c] hover:text-[#071a3d] dark:hover:bg-[#ffee8c] transition-all shadow-sm"
+              disabled={isSearching || (!searchQuery.trim() && !attachedFile)}
+              onClick={() => handleAiSearch()}
+              className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1.5 rounded-xl bg-[#071a3d] text-white dark:bg-[#c78c06] dark:text-black px-4 py-2 text-xs font-bold hover:bg-[#ffee8c] hover:text-[#071a3d] dark:hover:bg-[#ffee8c] disabled:opacity-60 transition-all shadow-sm"
             >
-              <Sparkles className="size-3.5" />
-              <span>AI Search</span>
+              {isSearching ? (
+                <>
+                  <Loader2 className="size-3.5 animate-spin" />
+                  <span>Thinking...</span>
+                </>
+              ) : (
+                <>
+                  <Sparkles className="size-3.5" />
+                  <span>AI Search</span>
+                </>
+              )}
             </button>
           </div>
 
@@ -493,21 +512,21 @@ export default function FullDashboardPage() {
             <span className="font-bold text-[#071a3d] dark:text-[#c78c06]">Try:</span>
             <button
               type="button"
-              onClick={() => setSearchQuery('Show monthly sales performance')}
+              onClick={() => handleAiSearch('Show monthly sales performance')}
               className="px-2.5 py-1 rounded-xl bg-[#fdf7d3] dark:bg-[#1a2738] text-[#071a3d] dark:text-[#ddd3d2] hover:bg-[#ffee8c] dark:hover:bg-[#c78c06] dark:hover:text-black transition"
             >
               "Show monthly sales performance"
             </button>
             <button
               type="button"
-              onClick={() => setSearchQuery('Compare revenue by region')}
+              onClick={() => handleAiSearch('Compare revenue by region')}
               className="px-2.5 py-1 rounded-xl bg-[#fdf7d3] dark:bg-[#1a2738] text-[#071a3d] dark:text-[#ddd3d2] hover:bg-[#ffee8c] dark:hover:bg-[#c78c06] dark:hover:text-black transition"
             >
               "Compare revenue by region"
             </button>
             <button
               type="button"
-              onClick={() => setSearchQuery('Analyze churn rate trends')}
+              onClick={() => handleAiSearch('Analyze churn rate trends')}
               className="px-2.5 py-1 rounded-xl bg-[#fdf7d3] dark:bg-[#1a2738] text-[#071a3d] dark:text-[#ddd3d2] hover:bg-[#ffee8c] dark:hover:bg-[#c78c06] dark:hover:text-black transition"
             >
               "Analyze churn rate trends"
@@ -610,8 +629,8 @@ export default function FullDashboardPage() {
 
             {/* ROW 2: 3 DATA VISUALIZATIONS */}
             <section className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-              <div className="lg:col-span-5 bg-white/90 dark:bg-[#192434] rounded-2xl p-5 border border-[#ffee8c] dark:border-[#c78c06]/30 shadow-md flex flex-col justify-between min-h-[320px]">
-                <div className="flex items-center justify-between mb-4">
+              <div className="lg:col-span-5 bg-white/90 dark:bg-[#192434] rounded-2xl p-5 border border-[#ffee8c] dark:border-[#c78c06]/30 shadow-md flex flex-col justify-between min-h-[250px]">
+                <div className="flex items-center justify-between mb-3">
                   <div>
                     <h3 className="text-sm font-bold text-[#071a3d] dark:text-white">Sales Overview</h3>
                     <p className="text-[11px] text-[#071a3d]/60 dark:text-[#ddd3d2]/60 font-medium">Revenue trend over time</p>
@@ -626,10 +645,10 @@ export default function FullDashboardPage() {
                     <option value="This Year">This Year</option>
                   </select>
                 </div>
-                <div className="relative flex-1 flex flex-col items-center justify-center border border-dashed border-[#071a3d]/20 dark:border-[#c78c06]/30 rounded-xl p-4 bg-[#fdf7d3]/40 dark:bg-[#121c2b]/50 min-h-[200px]">
-                  <div className="flex flex-col items-center text-center space-y-2">
-                    <div className="size-10 rounded-full bg-[#071a3d]/10 dark:bg-[#c78c06]/20 flex items-center justify-center text-[#071a3d] dark:text-[#c78c06]">
-                      <TrendingUp className="size-5" />
+                <div className="relative flex-1 flex flex-col items-center justify-center border border-dashed border-[#071a3d]/20 dark:border-[#c78c06]/30 rounded-xl p-3 bg-[#fdf7d3]/40 dark:bg-[#121c2b]/50 min-h-[140px]">
+                  <div className="flex flex-col items-center text-center space-y-1.5">
+                    <div className="size-8 rounded-full bg-[#071a3d]/10 dark:bg-[#c78c06]/20 flex items-center justify-center text-[#071a3d] dark:text-[#c78c06]">
+                      <TrendingUp className="size-4" />
                     </div>
                     <p className="text-xs font-bold text-[#071a3d] dark:text-[#ddd3d2]">Sales Overview Data Stream Empty</p>
                     <p className="text-[11px] text-[#071a3d]/60 dark:text-[#ddd3d2]/60 max-w-[240px]">
@@ -639,13 +658,13 @@ export default function FullDashboardPage() {
                 </div>
               </div>
 
-              <div className="lg:col-span-3 bg-white/90 dark:bg-[#192434] rounded-2xl p-5 border border-[#ffee8c] dark:border-[#c78c06]/30 shadow-md flex flex-col justify-between min-h-[320px]">
+              <div className="lg:col-span-3 bg-white/90 dark:bg-[#192434] rounded-2xl p-5 border border-[#ffee8c] dark:border-[#c78c06]/30 shadow-md flex flex-col justify-between min-h-[250px]">
                 <div className="flex items-center justify-between mb-2">
                   <h3 className="text-sm font-bold text-[#071a3d] dark:text-white">Sales by Channel</h3>
                   <HelpCircle className="size-3.5 text-[#071a3d]/40 dark:text-[#ddd3d2]/40 cursor-pointer" />
                 </div>
-                <div className="relative py-2 flex items-center justify-center">
-                  <svg className="size-36 transform -rotate-90" viewBox="0 0 100 100">
+                <div className="relative py-1 flex items-center justify-center">
+                  <svg className="size-28 transform -rotate-90" viewBox="0 0 100 100">
                     <circle cx="50" cy="50" r="38" fill="none" stroke="rgba(7,26,61,0.08)" strokeWidth="11" />
                     <circle cx="50" cy="50" r="38" fill="none" stroke="currentColor" className="text-[#071a3d]/20 dark:text-[#c78c06]/30" strokeWidth="11" />
                   </svg>
@@ -654,12 +673,12 @@ export default function FullDashboardPage() {
                     <span className="text-sm font-bold text-[#071a3d] dark:text-white">—</span>
                   </div>
                 </div>
-                <p className="text-[11px] text-center text-[#071a3d]/50 dark:text-[#ddd3d2]/50 font-mono border-t border-[#071a3d]/10 dark:border-[#c78c06]/20 pt-3">
+                <p className="text-[11px] text-center text-[#071a3d]/50 dark:text-[#ddd3d2]/50 font-mono border-t border-[#071a3d]/10 dark:border-[#c78c06]/20 pt-2">
                   No channel records found
                 </p>
               </div>
 
-              <div className="lg:col-span-4 bg-white/90 dark:bg-[#192434] rounded-2xl p-5 border border-[#ffee8c] dark:border-[#c78c06]/30 shadow-md flex flex-col justify-between min-h-[320px]">
+              <div className="lg:col-span-4 bg-white/90 dark:bg-[#192434] rounded-2xl p-5 border border-[#ffee8c] dark:border-[#c78c06]/30 shadow-md flex flex-col justify-between min-h-[250px]">
                 <div className="flex items-center justify-between mb-2">
                   <h3 className="text-sm font-bold text-[#071a3d] dark:text-white">Sales by Region</h3>
                   <Globe className="size-4 text-[#071a3d]/60 dark:text-[#c78c06]" />
@@ -669,7 +688,7 @@ export default function FullDashboardPage() {
                     No Regional Data Stream
                   </span>
                 </div>
-                <p className="text-[11px] text-center text-[#071a3d]/50 dark:text-[#ddd3d2]/50 font-mono border-t border-[#071a3d]/10 dark:border-[#c78c06]/20 pt-3">
+                <p className="text-[11px] text-center text-[#071a3d]/50 dark:text-[#ddd3d2]/50 font-mono border-t border-[#071a3d]/10 dark:border-[#c78c06]/20 pt-2">
                   Waiting for regional metrics...
                 </p>
               </div>
@@ -689,7 +708,7 @@ export default function FullDashboardPage() {
                     <span className="col-span-2 text-right">Qty</span>
                     <span className="col-span-2 text-right">Growth</span>
                   </div>
-                  <div className="py-12 text-center">
+                  <div className="py-6 text-center">
                     <p className="text-xs font-semibold text-[#071a3d]/50 dark:text-[#ddd3d2]/50 font-mono">No products available</p>
                     <p className="text-[10px] text-[#071a3d]/40 dark:text-[#ddd3d2]/40 mt-1">Data table ready for API payload</p>
                   </div>
@@ -716,7 +735,7 @@ export default function FullDashboardPage() {
                     <span className="col-span-2 text-right">Amount</span>
                     <span className="col-span-2 text-right">Status</span>
                   </div>
-                  <div className="py-12 text-center">
+                  <div className="py-6 text-center">
                     <p className="text-xs font-semibold text-[#071a3d]/50 dark:text-[#ddd3d2]/50 font-mono">No recent orders recorded</p>
                     <p className="text-[10px] text-[#071a3d]/40 dark:text-[#ddd3d2]/40 mt-1">Data table ready for API payload</p>
                   </div>

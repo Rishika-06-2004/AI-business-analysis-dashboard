@@ -1,6 +1,7 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { Bot, FileCheck, Plus, Send, Sparkles, X } from "lucide-react";
 
 import { ChatMessage } from "./chat-message";
@@ -13,10 +14,37 @@ interface Message {
 }
 
 export function ChatWindow() {
+    const searchParams = useSearchParams();
     const [messages, setMessages] = useState<Message[]>([]);
     const [input, setInput] = useState("");
     const [attachedFile, setAttachedFile] = useState<File | null>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
+
+    // Read redirect search query from full dashboard search bar
+    useEffect(() => {
+        const query = searchParams.get("q");
+        const fileName = searchParams.get("fileName");
+
+        if (query || fileName) {
+            const promptStr = fileName
+                ? `[Attached file: ${fileName}] ${query ?? ""}`.trim()
+                : query ?? "";
+
+            const initialUserMsg: Message = {
+                id: Date.now(),
+                role: "user",
+                content: promptStr,
+            };
+
+            const initialAiMsg: Message = {
+                id: Date.now() + 1,
+                role: "assistant",
+                content: `Analyzing your query: "${promptStr}". Here are the latest insights and metrics for your request.`,
+            };
+
+            setMessages([initialUserMsg, initialAiMsg]);
+        }
+    }, [searchParams]);
 
     function handleSend(messageText?: string) {
         const text = (messageText ?? input).trim();

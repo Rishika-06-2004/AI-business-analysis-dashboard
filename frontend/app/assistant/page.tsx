@@ -1,6 +1,7 @@
+import { Suspense } from "react";
 import { ChatWindow } from "@/components/assistant/chat-window";
 import { ThemeToggle } from "@/components/theme-toggle";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, LayoutDashboard, Loader2 } from "lucide-react";
 import Link from "next/link";
 
 export default function AssistantPage() {
@@ -20,20 +21,35 @@ export default function AssistantPage() {
                         </p>
                     </div>
 
-                    <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-2.5">
+                        <Link
+                            href="/full_dashboard"
+                            className="inline-flex items-center gap-2 rounded-xl border border-border bg-card px-3.5 py-2 text-xs font-bold text-foreground shadow-xs hover:bg-accent transition"
+                        >
+                            <LayoutDashboard className="h-4 w-4 text-primary" />
+                            <span>Dashboard</span>
+                        </Link>
+
                         <Link
                             href="/"
-                            className="hidden sm:inline-flex items-center gap-2 rounded-xl border border-border bg-card px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-accent transition"
+                            className="hidden sm:inline-flex items-center gap-2 rounded-xl border border-border bg-card px-3.5 py-2 text-xs font-semibold text-foreground shadow-xs hover:bg-accent transition"
                         >
                             <ArrowLeft className="h-3.5 w-3.5" />
-                            <span>Back Home</span>
+                            <span>Home</span>
                         </Link>
+
                         <ThemeToggle />
                     </div>
                 </div>
 
                 {/* Chat */}
-                <ChatWindow />
+                <Suspense fallback={
+                    <div className="flex h-[400px] items-center justify-center rounded-2xl border bg-card p-6">
+                        <Loader2 className="h-6 w-6 animate-spin text-primary" />
+                    </div>
+                }>
+                    <ChatWindow />
+                </Suspense>
 
             </div>
         </main>
