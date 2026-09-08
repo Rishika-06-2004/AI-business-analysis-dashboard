@@ -116,13 +116,12 @@ export function ConnectionSection() {
             onDragOver={handleDragOver}
             onDragLeave={handleDragLeave}
             onDrop={handleDrop}
-            onClick={handleBrowseClick}
-            className={`relative overflow-hidden rounded-2xl sm:rounded-3xl border-2 border-dashed p-6 sm:p-10 text-center cursor-pointer transition-all duration-300 backdrop-blur-xl shadow-xl ${
+            className={`relative overflow-hidden rounded-2xl sm:rounded-3xl border-2 border-dashed p-6 sm:p-10 text-center transition-all duration-300 backdrop-blur-xl shadow-xl flex flex-col items-center justify-center min-h-[400px] sm:min-h-[440px] ${
               isDragging
                 ? 'border-[#071a3d] bg-[#ffee8c]/60 scale-[1.01] shadow-2xl dark:border-[#c78c06] dark:bg-[#22333b]'
                 : selectedFile
                 ? 'border-[#071a3d]/60 bg-[#fdf7d3] dark:border-[#c78c06]/60 dark:bg-[#22333b]'
-                : 'border-[#071a3d]/30 bg-[#fdf7d3]/80 dark:border-[#c78c06]/35 dark:bg-[#22333b]/80 hover:border-[#071a3d] hover:bg-[#ffee8c]/40 dark:hover:border-[#c78c06] dark:hover:bg-[#22333b]'
+                : 'border-[#071a3d]/30 bg-[#fdf7d3]/80 dark:border-[#c78c06]/35 dark:bg-[#22333b]/80 dark:hover:border-[#c78c06]/60'
             }`}
           >
             <input
@@ -143,7 +142,7 @@ export function ConnectionSection() {
               }}
             />
 
-            <div className="relative z-10">
+            <div className="relative z-10 w-full flex flex-col items-center justify-center">
               {selectedFile ? (
                 /* Selected File State */
                 <div className="animate-rise flex flex-col items-center">

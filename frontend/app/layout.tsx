@@ -61,6 +61,7 @@ export const viewport: Viewport = {
 import { ThemeProvider } from '@/components/theme-provider'
 import { AuthProvider } from '@/components/auth-provider'
 import { AuthModal } from '@/components/auth-modal'
+import { AiFloatingButton } from '@/components/ai-floating-button'
 
 export default function RootLayout({
   children,
@@ -78,6 +79,7 @@ export default function RootLayout({
           <AuthProvider>
             {children}
             <AuthModal />
+            <AiFloatingButton />
             {process.env.NODE_ENV === 'production' && <Analytics />}
           </AuthProvider>
         </ThemeProvider>

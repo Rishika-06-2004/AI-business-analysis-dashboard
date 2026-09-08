@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useRef, useState } from 'react'
 import Link from 'next/link'
 import { ThemeToggle } from '@/components/theme-toggle'
 import { useAuth } from '@/components/auth-provider'
@@ -11,18 +11,18 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
-  Command,
   DollarSign,
   Download,
+  FileCheck,
   FileText,
   Filter,
   Globe,
   HelpCircle,
   LayoutDashboard,
-  Lightbulb,
   LogOut,
   Menu,
   Package,
+  Plus,
   RefreshCw,
   Search,
   Settings,
@@ -45,20 +45,9 @@ export default function FullDashboardPage() {
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false)
   const [userMenuOpen, setUserMenuOpen] = useState(false)
   const [isExporting, setIsExporting] = useState(false)
-  const [aiQuery, setAiQuery] = useState('')
-
-  // Keyboard shortcut for Cmd/Ctrl + K
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
-        e.preventDefault()
-        const input = document.getElementById('ai-search-input') as HTMLInputElement
-        if (input) input.focus()
-      }
-    }
-    window.addEventListener('keydown', handleKeyDown)
-    return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [])
+  const [searchQuery, setSearchQuery] = useState('')
+  const [attachedFile, setAttachedFile] = useState<File | null>(null)
+  const searchFileInputRef = useRef<HTMLInputElement>(null)
 
   // Functional Export Report CSV Generator
   const handleExportReport = () => {
@@ -416,54 +405,121 @@ export default function FullDashboardPage() {
           </div>
         </header>
 
+        {/* Standalone Full-Width AI Search Bar */}
+        <div className="space-y-1.5">
+          <div className="relative w-full flex items-center">
+            {/* Hidden File Input for Search Bar */}
+            <input
+              ref={searchFileInputRef}
+              type="file"
+              onChange={(e) => {
+                if (e.target.files && e.target.files[0]) {
+                  setAttachedFile(e.target.files[0])
+                }
+              }}
+              className="hidden"
+              accept=".xlsx,.xls,.csv,.tsv,.json,.pdf,.docx"
+            />
+
+            {/* Left Action Buttons (+ File Attachment & Search Icon) */}
+            <div className="absolute left-3 top-1/2 -translate-y-1/2 flex items-center gap-2 z-10">
+              <button
+                type="button"
+                onClick={() => searchFileInputRef.current?.click()}
+                title="Browse file to analyze"
+                className="grid size-7 place-items-center rounded-xl bg-[#071a3d]/10 hover:bg-[#071a3d] hover:text-white dark:bg-[#c78c06]/20 text-[#071a3d] dark:text-[#c78c06] dark:hover:bg-[#c78c06] dark:hover:text-black transition-all shadow-xs"
+              >
+                <Plus className="size-4" />
+              </button>
+              <Search className="size-4 text-[#071a3d]/60 dark:text-[#c78c06]" />
+            </div>
+
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && (searchQuery.trim() || attachedFile)) {
+                  alert(
+                    attachedFile
+                      ? `AI Assistant analyzing attached file: ${attachedFile.name} with query: "${searchQuery}"`
+                      : `AI Assistant searching for: "${searchQuery}"`
+                  )
+                }
+              }}
+              placeholder={attachedFile ? `File: ${attachedFile.name} — Ask anything...` : "Ask AI assistant or search metrics..."}
+              className="w-full rounded-2xl border border-[#ffee8c] bg-white/95 dark:bg-[#121c2b] dark:border-[#c78c06]/40 pl-20 pr-36 py-3 text-sm font-semibold text-[#071a3d] dark:text-white placeholder:text-[#071a3d]/40 dark:placeholder:text-[#ddd3d2]/40 focus:border-[#071a3d] dark:focus:border-[#c78c06] focus:outline-none focus:ring-2 focus:ring-[#ffee8c] dark:focus:ring-[#c78c06]/30 transition-all shadow-md"
+            />
+
+            {/* Attached File Indicator Chip */}
+            {attachedFile && (
+              <div className="absolute right-32 top-1/2 -translate-y-1/2 hidden md:flex items-center gap-1.5 rounded-lg bg-[#ffee8c] dark:bg-[#22333b] border border-[#071a3d]/20 dark:border-[#c78c06]/40 px-2.5 py-1 text-[11px] font-bold text-[#071a3d] dark:text-[#ddd3d2]">
+                <FileCheck className="size-3.5 text-[#071a3d] dark:text-[#c78c06]" />
+                <span className="max-w-[100px] truncate">{attachedFile.name}</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAttachedFile(null)
+                    if (searchFileInputRef.current) searchFileInputRef.current.value = ''
+                  }}
+                  className="hover:text-red-500 ml-1"
+                >
+                  <X className="size-3" />
+                </button>
+              </div>
+            )}
+
+            {/* Right Action AI Search Button */}
+            <button
+              type="button"
+              onClick={() => {
+                if (searchQuery.trim() || attachedFile) {
+                  alert(
+                    attachedFile
+                      ? `AI Assistant analyzing attached file: ${attachedFile.name} with query: "${searchQuery}"`
+                      : `AI Assistant analyzing query: "${searchQuery}"`
+                  )
+                }
+              }}
+              className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1.5 rounded-xl bg-[#071a3d] text-white dark:bg-[#c78c06] dark:text-black px-4 py-2 text-xs font-bold hover:bg-[#ffee8c] hover:text-[#071a3d] dark:hover:bg-[#ffee8c] transition-all shadow-sm"
+            >
+              <Sparkles className="size-3.5" />
+              <span>AI Search</span>
+            </button>
+          </div>
+
+          {/* One-Line "Try:" Card Rounded like Search Bar */}
+          <div className="flex items-center gap-2 overflow-x-auto text-[11px] font-semibold text-[#071a3d]/80 dark:text-[#ddd3d2]/80 px-4 py-2.5 rounded-2xl border border-[#ffee8c] bg-white/95 dark:bg-[#121c2b] dark:border-[#c78c06]/40 shadow-sm whitespace-nowrap">
+            <span className="font-bold text-[#071a3d] dark:text-[#c78c06]">Try:</span>
+            <button
+              type="button"
+              onClick={() => setSearchQuery('Show monthly sales performance')}
+              className="px-2.5 py-1 rounded-xl bg-[#fdf7d3] dark:bg-[#1a2738] text-[#071a3d] dark:text-[#ddd3d2] hover:bg-[#ffee8c] dark:hover:bg-[#c78c06] dark:hover:text-black transition"
+            >
+              "Show monthly sales performance"
+            </button>
+            <button
+              type="button"
+              onClick={() => setSearchQuery('Compare revenue by region')}
+              className="px-2.5 py-1 rounded-xl bg-[#fdf7d3] dark:bg-[#1a2738] text-[#071a3d] dark:text-[#ddd3d2] hover:bg-[#ffee8c] dark:hover:bg-[#c78c06] dark:hover:text-black transition"
+            >
+              "Compare revenue by region"
+            </button>
+            <button
+              type="button"
+              onClick={() => setSearchQuery('Analyze churn rate trends')}
+              className="px-2.5 py-1 rounded-xl bg-[#fdf7d3] dark:bg-[#1a2738] text-[#071a3d] dark:text-[#ddd3d2] hover:bg-[#ffee8c] dark:hover:bg-[#c78c06] dark:hover:text-black transition"
+            >
+              "Analyze churn rate trends"
+            </button>
+          </div>
+        </div>
+
         {/* ========================================== */}
         {/* CONDITIONAL SUB-PAGE CONTENT RENDER        */}
         {/* ========================================== */}
         {activeNav === 'Dashboard' ? (
           <>
-            {/* AI SEARCH BAR & PROMPT SUGGESTION PORTION */}
-            <section className="space-y-3">
-              {/* Search Bar Input Container */}
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault()
-                  if (aiQuery.trim()) {
-                    alert(`Analyzing query: "${aiQuery}"...`)
-                  }
-                }}
-                className="relative flex items-center"
-              >
-                <div className="absolute left-4 flex items-center gap-2 pointer-events-none text-[#071a3d]/60 dark:text-[#c78c06]">
-                  <Sparkles className="size-4 animate-pulse text-[#c78c06] dark:text-[#ffee8c]" />
-                </div>
-                <input
-                  id="ai-search-input"
-                  type="text"
-                  value={aiQuery}
-                  onChange={(e) => setAiQuery(e.target.value)}
-                  placeholder="Ask AI about your business..."
-                  className="w-full rounded-2xl border-2 border-[#071a3d]/20 bg-white/90 pl-11 pr-20 py-3.5 text-sm font-semibold text-[#071a3d] placeholder:font-normal placeholder:text-[#071a3d]/50 focus:border-[#071a3d] focus:outline-none focus:ring-4 focus:ring-[#ffee8c]/50 transition-all dark:border-[#c78c06]/40 dark:bg-[#192434] dark:text-[#ddd3d2] dark:placeholder:text-[#ddd3d2]/50 dark:focus:border-[#c78c06] dark:focus:ring-[#c78c06]/20 shadow-md"
-                />
-                <div className="absolute right-4 flex items-center gap-1.5 pointer-events-none rounded-lg border border-[#071a3d]/20 bg-[#fdf7d3] px-2 py-1 text-[11px] font-mono font-bold text-[#071a3d]/70 dark:border-[#c78c06]/40 dark:bg-[#121c2b] dark:text-[#c78c06]">
-                  <Command className="size-3" />
-                  <span>K</span>
-                </div>
-              </form>
-
-              {/* Try AI Question Suggestion Card */}
-              <div className="flex items-center gap-2.5 rounded-2xl border border-[#ffee8c] bg-[#ffee8c]/30 px-4 py-2.5 text-xs font-semibold text-[#071a3d] dark:border-[#c78c06]/30 dark:bg-[#1a2738]/80 dark:text-[#ddd3d2] shadow-xs">
-                <Lightbulb className="size-4 shrink-0 text-[#c78c06] dark:text-[#ffee8c]" />
-                <span className="text-[#071a3d]/70 dark:text-[#ddd3d2]/70 font-medium">Try:</span>
-                <button
-                  type="button"
-                  onClick={() => setAiQuery('Why did revenue decrease this month?')}
-                  className="hover:underline text-[#071a3d] dark:text-[#ffee8c] font-bold text-left cursor-pointer"
-                >
-                  "Why did revenue decrease this month?"
-                </button>
-              </div>
-            </section>
-
             {/* ROW 1: 5 TOP KPI CARDS */}
             <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
               <div className="rounded-2xl bg-white/90 dark:bg-[#192434] border border-[#ffee8c] dark:border-[#c78c06]/30 p-4 shadow-sm flex flex-col justify-between">
