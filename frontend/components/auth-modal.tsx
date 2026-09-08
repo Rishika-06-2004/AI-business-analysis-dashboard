@@ -29,7 +29,7 @@ export function AuthModal() {
       />
 
       {/* Modal Dialog */}
-      <div className="relative z-10 w-full max-w-lg overflow-hidden rounded-3xl border border-[#ffee8c] bg-white p-6 sm:p-8 shadow-2xl backdrop-blur-2xl dark:border-[#c78c06]/40 dark:bg-[#22333b] animate-in zoom-in-95 duration-200">
+      <div className="relative z-10 w-full max-w-2xl overflow-hidden rounded-3xl border border-[#ffee8c] bg-white p-6 sm:p-8 shadow-2xl backdrop-blur-2xl dark:border-[#c78c06]/40 dark:bg-[#22333b] animate-in zoom-in-95 duration-200">
         {/* Close Button */}
         <button
           type="button"

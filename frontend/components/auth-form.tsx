@@ -14,8 +14,15 @@ import {
   AlertCircle,
   Loader2,
   ArrowRight,
+  Building2,
+  Briefcase,
+  MapPin,
+  Landmark,
+  Building,
+  Hash,
 } from 'lucide-react'
 import { useAuth } from './auth-provider'
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 
 interface AuthFormProps {
   mode: 'login' | 'signup'
@@ -33,7 +40,7 @@ export function AuthForm({
   const router = useRouter()
   const { login, signup, closeAuthModal } = useAuth()
 
-  // Form fields state
+  // Personal details state
   const [firstName, setFirstName] = useState('')
   const [lastName, setLastName] = useState('')
   const [email, setEmail] = useState('')
@@ -41,6 +48,16 @@ export function AuthForm({
   const [country, setCountry] = useState('')
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
+
+  // Organization state
+  const [inOrganization, setInOrganization] = useState<'yes' | 'no'>('no')
+  const [orgName, setOrgName] = useState('')
+  const [industry, setIndustry] = useState('')
+  const [orgAddress, setOrgAddress] = useState('')
+  const [orgCountry, setOrgCountry] = useState('')
+  const [orgState, setOrgState] = useState('')
+  const [orgCity, setOrgCity] = useState('')
+  const [orgZipCode, setOrgZipCode] = useState('')
 
   // UI state
   const [showPassword, setShowPassword] = useState(false)
@@ -55,6 +72,39 @@ export function AuthForm({
     setSuccessMsg(null)
 
     if (mode === 'signup') {
+      // Validate Organization details if Yes selected
+      if (inOrganization === 'yes') {
+        if (!orgName.trim()) {
+          setError('Please enter your organization name.')
+          return
+        }
+        if (!industry) {
+          setError('Please select your industry.')
+          return
+        }
+        if (!orgAddress.trim()) {
+          setError('Please enter your organization address.')
+          return
+        }
+        if (!orgCountry) {
+          setError('Please select your organization country.')
+          return
+        }
+        if (!orgState.trim()) {
+          setError('Please enter your organization state.')
+          return
+        }
+        if (!orgCity.trim()) {
+          setError('Please enter your organization city.')
+          return
+        }
+        if (!orgZipCode.trim()) {
+          setError('Please enter your organization zip code.')
+          return
+        }
+      }
+
+      // Validate Personal details
       if (!firstName.trim()) {
         setError('Please enter your first name.')
         return
@@ -92,6 +142,18 @@ export function AuthForm({
         gender,
         country,
         password,
+        inOrganization,
+        ...(inOrganization === 'yes'
+          ? {
+              organizationName: orgName,
+              industry,
+              orgAddress,
+              orgCountry,
+              orgState,
+              orgCity,
+              orgZipCode,
+            }
+          : {}),
       })
       setLoading(false)
 
@@ -136,6 +198,25 @@ export function AuthForm({
       }
     }
   }
+
+  // Input styles: Light mode kept as font-bold text-[#071a3d], Dark mode updated to dark:font-normal and one shade lighter yellow (#fff7b8)
+  const inputClass =
+    "w-full rounded-xl border border-[#071a3d]/20 bg-transparent focus:bg-transparent pl-9 pr-3 py-2.5 text-sm font-bold text-[#071a3d] placeholder:font-normal placeholder:italic placeholder:text-[#071a3d]/30 focus:border-[#071a3d] focus:outline-none focus:ring-2 focus:ring-[#ffee8c] transition-all dark:border-[#c78c06]/40 dark:bg-transparent dark:focus:bg-transparent dark:font-normal dark:text-[#fff7b8] dark:placeholder:font-normal dark:placeholder:italic dark:placeholder:text-[#ddd3d2]/30 dark:focus:border-[#c78c06] dark:focus:ring-[#c78c06]/30"
+
+  const inputClassWithRightIcon =
+    "w-full rounded-xl border border-[#071a3d]/20 bg-transparent focus:bg-transparent pl-9 pr-10 py-2.5 text-sm font-bold text-[#071a3d] placeholder:font-normal placeholder:italic placeholder:text-[#071a3d]/30 focus:border-[#071a3d] focus:outline-none focus:ring-2 focus:ring-[#ffee8c] transition-all dark:border-[#c78c06]/40 dark:bg-transparent dark:focus:bg-transparent dark:font-normal dark:text-[#fff7b8] dark:placeholder:font-normal dark:placeholder:italic dark:placeholder:text-[#ddd3d2]/30 dark:focus:border-[#c78c06] dark:focus:ring-[#c78c06]/30"
+
+  const inputOrgClass =
+    "w-full rounded-xl border border-[#071a3d]/20 bg-white/70 focus:bg-white pl-9 pr-3 py-2 text-sm font-bold text-[#071a3d] placeholder:font-normal placeholder:italic placeholder:text-[#071a3d]/30 focus:border-[#071a3d] focus:outline-none focus:ring-2 focus:ring-[#ffee8c] transition-all dark:border-[#c78c06]/40 dark:bg-black/30 dark:focus:bg-black/40 dark:font-normal dark:text-[#fff7b8] dark:placeholder:font-normal dark:placeholder:italic dark:placeholder:text-[#ddd3d2]/30 dark:focus:border-[#c78c06] dark:focus:ring-[#c78c06]/30"
+
+  const selectClass =
+    "w-full appearance-none rounded-xl border border-[#071a3d]/20 bg-white/70 focus:bg-white pl-9 pr-8 py-2.5 text-sm font-bold text-[#071a3d] focus:border-[#071a3d] focus:outline-none focus:ring-2 focus:ring-[#ffee8c] transition-all dark:border-[#c78c06]/40 dark:bg-black/30 dark:focus:bg-black/40 dark:font-normal dark:text-[#fff7b8] dark:focus:border-[#c78c06] dark:focus:ring-[#c78c06]/30"
+
+  const selectSmallClass =
+    "w-full appearance-none rounded-xl border border-[#071a3d]/20 bg-white/70 focus:bg-white pl-9 pr-8 py-2 text-sm font-bold text-[#071a3d] focus:border-[#071a3d] focus:outline-none focus:ring-2 focus:ring-[#ffee8c] transition-all dark:border-[#c78c06]/40 dark:bg-black/30 dark:focus:bg-black/40 dark:font-normal dark:text-[#fff7b8] dark:focus:border-[#c78c06] dark:focus:ring-[#c78c06]/30"
+
+  const selectPersonalClass =
+    "w-full appearance-none rounded-xl border border-[#071a3d]/20 bg-transparent focus:bg-transparent pl-9 pr-8 py-2.5 text-sm font-bold text-[#071a3d] focus:border-[#071a3d] focus:outline-none focus:ring-2 focus:ring-[#ffee8c] transition-all dark:border-[#c78c06]/40 dark:bg-transparent dark:focus:bg-transparent dark:font-normal dark:text-[#fff7b8] dark:focus:border-[#c78c06] dark:focus:ring-[#c78c06]/30"
 
   return (
     <div className="w-full">
@@ -197,234 +278,552 @@ export function AuthForm({
         </div>
       )}
 
-      {/* Form */}
-      <form onSubmit={handleSubmit} className="space-y-3.5">
+      {/* Form Container */}
+      <form onSubmit={handleSubmit} className="space-y-4">
         {mode === 'signup' && (
-          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
-            {/* First Name */}
+          <>
+            {/* DIV 1: Organization Details Section */}
+            <div className="rounded-2xl border border-[#071a3d]/15 bg-[#fdf7d3]/50 p-4 transition-all dark:border-[#c78c06]/30 dark:bg-[#1a2830]">
+              <div className="mb-3">
+                <label className="block text-xs font-bold uppercase tracking-wider text-[#071a3d]/70 dark:text-[#c78c06]">
+                  Organization Information
+                </label>
+                <p className="mt-0.5 text-xs text-[#071a3d]/70 dark:text-[#ddd3d2]/80 font-medium">
+                  Are you in any organization?
+                </p>
+              </div>
+
+              {/* Shadcn Radio Group for Yes / No */}
+              <RadioGroup
+                value={inOrganization}
+                onValueChange={(val) => setInOrganization(val as 'yes' | 'no')}
+                className="grid grid-cols-2 gap-3"
+              >
+                {/* Option Yes */}
+                <label
+                  htmlFor="org-yes"
+                  className={`flex cursor-pointer items-center justify-between rounded-xl border p-3 transition-all ${
+                    inOrganization === 'yes'
+                      ? 'border-[#071a3d] bg-white text-[#071a3d] shadow-sm dark:border-[#c78c06] dark:bg-[#22333b] dark:text-[#fff7b8] dark:font-normal font-bold'
+                      : 'border-[#071a3d]/15 bg-transparent text-[#071a3d]/70 hover:border-[#071a3d]/30 dark:border-[#c78c06]/20 dark:text-[#ddd3d2]/70 dark:hover:border-[#c78c06]/40'
+                  }`}
+                >
+                  <div className="flex items-center gap-2.5">
+                    <Building2 className="size-4 text-[#071a3d] dark:text-[#c78c06]" />
+                    <span className="text-xs">Yes</span>
+                  </div>
+                  <RadioGroupItem value="yes" id="org-yes" />
+                </label>
+
+                {/* Option No */}
+                <label
+                  htmlFor="org-no"
+                  className={`flex cursor-pointer items-center justify-between rounded-xl border p-3 transition-all ${
+                    inOrganization === 'no'
+                      ? 'border-[#071a3d] bg-white text-[#071a3d] shadow-sm dark:border-[#c78c06] dark:bg-[#22333b] dark:text-[#fff7b8] dark:font-normal font-bold'
+                      : 'border-[#071a3d]/15 bg-transparent text-[#071a3d]/70 hover:border-[#071a3d]/30 dark:border-[#c78c06]/20 dark:text-[#ddd3d2]/70 dark:hover:border-[#c78c06]/40'
+                  }`}
+                >
+                  <div className="flex items-center gap-2.5">
+                    <User className="size-4 text-[#071a3d] dark:text-[#c78c06]" />
+                    <span className="text-xs">No</span>
+                  </div>
+                  <RadioGroupItem value="no" id="org-no" />
+                </label>
+              </RadioGroup>
+
+              {/* Hiding Portion (Conditional inputs if user selects Yes) */}
+              {inOrganization === 'yes' && (
+                <div className="mt-4 space-y-3.5 border-t border-[#071a3d]/10 pt-3.5 animate-in fade-in slide-in-from-top-2 duration-300 dark:border-[#c78c06]/20">
+                  <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+                    {/* Organization Name */}
+                    <div>
+                      <label className="mb-1.5 block text-xs font-semibold text-[#071a3d] dark:text-[#ddd3d2]">
+                        Organization Name <span className="text-red-500">*</span>
+                      </label>
+                      <div className="relative">
+                        <Building2 className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[#071a3d]/50 dark:text-[#ddd3d2]/50" />
+                        <input
+                          type="text"
+                          required={inOrganization === 'yes'}
+                          value={orgName}
+                          onChange={(e) => setOrgName(e.target.value)}
+                          placeholder="e.g. Acme Corp"
+                          className={inputOrgClass}
+                        />
+                      </div>
+                    </div>
+
+                    {/* Industry */}
+                    <div>
+                      <label className="mb-1.5 block text-xs font-semibold text-[#071a3d] dark:text-[#ddd3d2]">
+                        Industry <span className="text-red-500">*</span>
+                      </label>
+                      <div className="relative">
+                        <Briefcase className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[#071a3d]/50 dark:text-[#ddd3d2]/50" />
+                        <select
+                          required={inOrganization === 'yes'}
+                          value={industry}
+                          onChange={(e) => setIndustry(e.target.value)}
+                          className={selectClass}
+                        >
+                          <option value="" disabled className="bg-white text-[#071a3d] font-normal dark:bg-[#071a3d] dark:text-[#fff7b8]">
+                            Select industry
+                          </option>
+                          <option value="Technology & Software" className="bg-white text-[#071a3d] font-normal dark:bg-[#071a3d] dark:text-[#fff7b8]">
+                            Technology & Software
+                          </option>
+                          <option value="Finance & Banking" className="bg-white text-[#071a3d] font-normal dark:bg-[#071a3d] dark:text-[#fff7b8]">
+                            Finance & Banking
+                          </option>
+                          <option value="Healthcare & Life Sciences" className="bg-white text-[#071a3d] font-normal dark:bg-[#071a3d] dark:text-[#fff7b8]">
+                            Healthcare & Life Sciences
+                          </option>
+                          <option value="Retail & E-commerce" className="bg-white text-[#071a3d] font-normal dark:bg-[#071a3d] dark:text-[#fff7b8]">
+                            Retail & E-commerce
+                          </option>
+                          <option value="Manufacturing & Industrial" className="bg-white text-[#071a3d] font-normal dark:bg-[#071a3d] dark:text-[#fff7b8]">
+                            Manufacturing & Industrial
+                          </option>
+                          <option value="Consulting & Professional Services" className="bg-white text-[#071a3d] font-normal dark:bg-[#071a3d] dark:text-[#fff7b8]">
+                            Consulting & Professional Services
+                          </option>
+                          <option value="Education & Academic" className="bg-white text-[#071a3d] font-normal dark:bg-[#071a3d] dark:text-[#fff7b8]">
+                            Education & Academic
+                          </option>
+                          <option value="Media & Entertainment" className="bg-white text-[#071a3d] font-normal dark:bg-[#071a3d] dark:text-[#fff7b8]">
+                            Media & Entertainment
+                          </option>
+                          <option value="Non-Profit & Government" className="bg-white text-[#071a3d] font-normal dark:bg-[#071a3d] dark:text-[#fff7b8]">
+                            Non-Profit & Government
+                          </option>
+                          <option value="Other" className="bg-white text-[#071a3d] font-normal dark:bg-[#071a3d] dark:text-[#fff7b8]">
+                            Other
+                          </option>
+                        </select>
+                        <div className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[#071a3d]/50 dark:text-[#ddd3d2]/50 text-xs">
+                          ▼
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Sub-section: Organization Address */}
+                  <div className="space-y-3 pt-1">
+                    <div className="flex items-center gap-1.5 text-xs font-bold text-[#071a3d]/80 dark:text-[#fff7b8]">
+                      <MapPin className="size-3.5 text-[#071a3d] dark:text-[#c78c06]" />
+                      <span>Organization Address</span>
+                    </div>
+
+                    {/* Street Address */}
+                    <div>
+                      <label className="mb-1 block text-[11px] font-semibold text-[#071a3d] dark:text-[#ddd3d2]">
+                        Address <span className="text-red-500">*</span>
+                      </label>
+                      <div className="relative">
+                        <MapPin className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[#071a3d]/50 dark:text-[#ddd3d2]/50" />
+                        <input
+                          type="text"
+                          required={inOrganization === 'yes'}
+                          value={orgAddress}
+                          onChange={(e) => setOrgAddress(e.target.value)}
+                          placeholder="e.g. 123 Business St, Suite 400"
+                          className={inputOrgClass}
+                        />
+                      </div>
+                    </div>
+
+                    {/* Address components grid: Country, State, City, Zip Code */}
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                      {/* Country */}
+                      <div>
+                        <label className="mb-1 block text-[11px] font-semibold text-[#071a3d] dark:text-[#ddd3d2]">
+                          Country <span className="text-red-500">*</span>
+                        </label>
+                        <div className="relative">
+                          <Globe className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[#071a3d]/50 dark:text-[#ddd3d2]/50" />
+                          <select
+                            required={inOrganization === 'yes'}
+                            value={orgCountry}
+                            onChange={(e) => setOrgCountry(e.target.value)}
+                            className={selectSmallClass}
+                          >
+                            <option value="" disabled className="bg-white text-[#071a3d] font-normal dark:bg-[#071a3d] dark:text-[#fff7b8]">
+                              Select country
+                            </option>
+                            <option value="United States" className="bg-white text-[#071a3d] font-normal dark:bg-[#071a3d] dark:text-[#fff7b8]">
+                              United States
+                            </option>
+                            <option value="India" className="bg-white text-[#071a3d] font-normal dark:bg-[#071a3d] dark:text-[#fff7b8]">
+                              India
+                            </option>
+                            <option value="United Kingdom" className="bg-white text-[#071a3d] font-normal dark:bg-[#071a3d] dark:text-[#fff7b8]">
+                              United Kingdom
+                            </option>
+                            <option value="Canada" className="bg-white text-[#071a3d] font-normal dark:bg-[#071a3d] dark:text-[#fff7b8]">
+                              Canada
+                            </option>
+                            <option value="Australia" className="bg-white text-[#071a3d] font-normal dark:bg-[#071a3d] dark:text-[#fff7b8]">
+                              Australia
+                            </option>
+                            <option value="Germany" className="bg-white text-[#071a3d] font-normal dark:bg-[#071a3d] dark:text-[#fff7b8]">
+                              Germany
+                            </option>
+                            <option value="Singapore" className="bg-white text-[#071a3d] font-normal dark:bg-[#071a3d] dark:text-[#fff7b8]">
+                              Singapore
+                            </option>
+                            <option value="Other" className="bg-white text-[#071a3d] font-normal dark:bg-[#071a3d] dark:text-[#fff7b8]">
+                              Other
+                            </option>
+                          </select>
+                          <div className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[#071a3d]/50 dark:text-[#ddd3d2]/50 text-xs">
+                            ▼
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* State */}
+                      <div>
+                        <label className="mb-1 block text-[11px] font-semibold text-[#071a3d] dark:text-[#ddd3d2]">
+                          State <span className="text-red-500">*</span>
+                        </label>
+                        <div className="relative">
+                          <Landmark className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[#071a3d]/50 dark:text-[#ddd3d2]/50" />
+                          <input
+                            type="text"
+                            required={inOrganization === 'yes'}
+                            value={orgState}
+                            onChange={(e) => setOrgState(e.target.value)}
+                            placeholder="e.g. California"
+                            className={inputOrgClass}
+                          />
+                        </div>
+                      </div>
+
+                      {/* City */}
+                      <div>
+                        <label className="mb-1 block text-[11px] font-semibold text-[#071a3d] dark:text-[#ddd3d2]">
+                          City <span className="text-red-500">*</span>
+                        </label>
+                        <div className="relative">
+                          <Building className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[#071a3d]/50 dark:text-[#ddd3d2]/50" />
+                          <input
+                            type="text"
+                            required={inOrganization === 'yes'}
+                            value={orgCity}
+                            onChange={(e) => setOrgCity(e.target.value)}
+                            placeholder="e.g. San Francisco"
+                            className={inputOrgClass}
+                          />
+                        </div>
+                      </div>
+
+                      {/* Zip Code */}
+                      <div>
+                        <label className="mb-1 block text-[11px] font-semibold text-[#071a3d] dark:text-[#ddd3d2]">
+                          Zip Code <span className="text-red-500">*</span>
+                        </label>
+                        <div className="relative">
+                          <Hash className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[#071a3d]/50 dark:text-[#ddd3d2]/50" />
+                          <input
+                            type="text"
+                            required={inOrganization === 'yes'}
+                            value={orgZipCode}
+                            onChange={(e) => setOrgZipCode(e.target.value)}
+                            placeholder="e.g. 94105"
+                            className={inputOrgClass}
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* DIV 2: Personal Details Section */}
+            <div className="rounded-2xl border border-[#071a3d]/15 bg-white p-4 shadow-sm transition-all dark:border-[#c78c06]/30 dark:bg-[#22333b]">
+              <div className="mb-3">
+                <label className="block text-xs font-bold uppercase tracking-wider text-[#071a3d]/70 dark:text-[#c78c06]">
+                  Personal Details
+                </label>
+              </div>
+
+              <div className="space-y-3.5">
+                {/* First & Last Name */}
+                <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+                  {/* First Name */}
+                  <div>
+                    <label className="mb-1.5 block text-xs font-semibold text-[#071a3d] dark:text-[#ddd3d2]">
+                      First Name <span className="text-red-500">*</span>
+                    </label>
+                    <div className="relative">
+                      <User className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[#071a3d]/50 dark:text-[#ddd3d2]/50" />
+                      <input
+                        type="text"
+                        required
+                        value={firstName}
+                        onChange={(e) => setFirstName(e.target.value)}
+                        placeholder="e.g. John"
+                        className={inputClass}
+                      />
+                    </div>
+                  </div>
+
+                  {/* Last Name */}
+                  <div>
+                    <label className="mb-1.5 block text-xs font-semibold text-[#071a3d] dark:text-[#ddd3d2]">
+                      Last Name <span className="text-red-500">*</span>
+                    </label>
+                    <div className="relative">
+                      <User className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[#071a3d]/50 dark:text-[#ddd3d2]/50" />
+                      <input
+                        type="text"
+                        required
+                        value={lastName}
+                        onChange={(e) => setLastName(e.target.value)}
+                        placeholder="e.g. Doe"
+                        className={inputClass}
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Email Address */}
+                <div>
+                  <label className="mb-1.5 block text-xs font-semibold text-[#071a3d] dark:text-[#ddd3d2]">
+                    Email Address <span className="text-red-500">*</span>
+                  </label>
+                  <div className="relative">
+                    <Mail className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[#071a3d]/50 dark:text-[#ddd3d2]/50" />
+                    <input
+                      type="email"
+                      required
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      placeholder="e.g. name@company.com"
+                      className={inputClass}
+                    />
+                  </div>
+                </div>
+
+                {/* Gender & Country */}
+                <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+                  {/* Gender */}
+                  <div>
+                    <label className="mb-1.5 block text-xs font-semibold text-[#071a3d] dark:text-[#ddd3d2]">
+                      Gender <span className="text-red-500">*</span>
+                    </label>
+                    <div className="relative">
+                      <Users className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[#071a3d]/50 dark:text-[#ddd3d2]/50" />
+                      <select
+                        required
+                        value={gender}
+                        onChange={(e) => setGender(e.target.value)}
+                        className={selectPersonalClass}
+                      >
+                        <option value="" disabled className="bg-white text-[#071a3d] font-normal dark:bg-[#071a3d] dark:text-[#fff7b8]">
+                          Select gender
+                        </option>
+                        <option value="Male" className="bg-white text-[#071a3d] font-normal dark:bg-[#071a3d] dark:text-[#fff7b8]">
+                          Male
+                        </option>
+                        <option value="Female" className="bg-white text-[#071a3d] font-normal dark:bg-[#071a3d] dark:text-[#fff7b8]">
+                          Female
+                        </option>
+                        <option value="Non-binary / Other" className="bg-white text-[#071a3d] font-normal dark:bg-[#071a3d] dark:text-[#fff7b8]">
+                          Non-binary / Other
+                        </option>
+                        <option value="Prefer not to say" className="bg-white text-[#071a3d] font-normal dark:bg-[#071a3d] dark:text-[#fff7b8]">
+                          Prefer not to say
+                        </option>
+                      </select>
+                      <div className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[#071a3d]/50 dark:text-[#ddd3d2]/50 text-xs">
+                        ▼
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Country */}
+                  <div>
+                    <label className="mb-1.5 block text-xs font-semibold text-[#071a3d] dark:text-[#ddd3d2]">
+                      Country <span className="text-red-500">*</span>
+                    </label>
+                    <div className="relative">
+                      <Globe className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[#071a3d]/50 dark:text-[#ddd3d2]/50" />
+                      <select
+                        required
+                        value={country}
+                        onChange={(e) => setCountry(e.target.value)}
+                        className={selectPersonalClass}
+                      >
+                        <option value="" disabled className="bg-white text-[#071a3d] font-normal dark:bg-[#071a3d] dark:text-[#fff7b8]">
+                          Select country
+                        </option>
+                        <option value="United States" className="bg-white text-[#071a3d] font-normal dark:bg-[#071a3d] dark:text-[#fff7b8]">
+                          United States
+                        </option>
+                        <option value="India" className="bg-white text-[#071a3d] font-normal dark:bg-[#071a3d] dark:text-[#fff7b8]">
+                          India
+                        </option>
+                        <option value="United Kingdom" className="bg-white text-[#071a3d] font-normal dark:bg-[#071a3d] dark:text-[#fff7b8]">
+                          United Kingdom
+                        </option>
+                        <option value="Canada" className="bg-white text-[#071a3d] font-normal dark:bg-[#071a3d] dark:text-[#fff7b8]">
+                          Canada
+                        </option>
+                        <option value="Australia" className="bg-white text-[#071a3d] font-normal dark:bg-[#071a3d] dark:text-[#fff7b8]">
+                          Australia
+                        </option>
+                        <option value="Germany" className="bg-white text-[#071a3d] font-normal dark:bg-[#071a3d] dark:text-[#fff7b8]">
+                          Germany
+                        </option>
+                        <option value="France" className="bg-white text-[#071a3d] font-normal dark:bg-[#071a3d] dark:text-[#fff7b8]">
+                          France
+                        </option>
+                        <option value="Japan" className="bg-white text-[#071a3d] font-normal dark:bg-[#071a3d] dark:text-[#fff7b8]">
+                          Japan
+                        </option>
+                        <option value="Brazil" className="bg-white text-[#071a3d] font-normal dark:bg-[#071a3d] dark:text-[#fff7b8]">
+                          Brazil
+                        </option>
+                        <option value="Singapore" className="bg-white text-[#071a3d] font-normal dark:bg-[#071a3d] dark:text-[#fff7b8]">
+                          Singapore
+                        </option>
+                        <option value="United Arab Emirates" className="bg-white text-[#071a3d] font-normal dark:bg-[#071a3d] dark:text-[#fff7b8]">
+                          United Arab Emirates
+                        </option>
+                        <option value="Other" className="bg-white text-[#071a3d] font-normal dark:bg-[#071a3d] dark:text-[#fff7b8]">
+                          Other
+                        </option>
+                      </select>
+                      <div className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[#071a3d]/50 dark:text-[#ddd3d2]/50 text-xs">
+                        ▼
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Password Field */}
+                <div>
+                  <div className="mb-1.5 flex items-center justify-between">
+                    <label className="text-xs font-semibold text-[#071a3d] dark:text-[#ddd3d2]">
+                      Password <span className="text-red-500">*</span>
+                    </label>
+                  </div>
+                  <div className="relative">
+                    <Lock className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[#071a3d]/50 dark:text-[#ddd3d2]/50" />
+                    <input
+                      type={showPassword ? 'text' : 'password'}
+                      required
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      placeholder="••••••••"
+                      className={inputClassWithRightIcon}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword(!showPassword)}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-[#071a3d]/50 hover:text-[#071a3d] dark:text-[#ddd3d2]/50 dark:hover:text-white"
+                      aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    >
+                      {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                    </button>
+                  </div>
+                </div>
+
+                {/* Confirm Password Field */}
+                <div>
+                  <label className="mb-1.5 block text-xs font-semibold text-[#071a3d] dark:text-[#ddd3d2]">
+                    Confirm Password <span className="text-red-500">*</span>
+                  </label>
+                  <div className="relative">
+                    <Lock className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[#071a3d]/50 dark:text-[#ddd3d2]/50" />
+                    <input
+                      type={showConfirmPassword ? 'text' : 'password'}
+                      required
+                      value={confirmPassword}
+                      onChange={(e) => setConfirmPassword(e.target.value)}
+                      placeholder="••••••••"
+                      className={inputClassWithRightIcon}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-[#071a3d]/50 hover:text-[#071a3d] dark:text-[#ddd3d2]/50 dark:hover:text-white"
+                      aria-label={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
+                    >
+                      {showConfirmPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                    </button>
+                  </div>
+                  {confirmPassword && password !== confirmPassword && (
+                    <p className="mt-1 text-[11px] font-semibold text-red-500">Passwords do not match.</p>
+                  )}
+                </div>
+              </div>
+            </div>
+          </>
+        )}
+
+        {/* LOGIN MODE FIELDS */}
+        {mode === 'login' && (
+          <>
+            {/* Email Field */}
             <div>
               <label className="mb-1.5 block text-xs font-semibold text-[#071a3d] dark:text-[#ddd3d2]">
-                First Name <span className="text-red-500">*</span>
+                Email Address <span className="text-red-500">*</span>
               </label>
               <div className="relative">
-                <User className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[#071a3d]/50 dark:text-[#ddd3d2]/50" />
+                <Mail className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[#071a3d]/50 dark:text-[#ddd3d2]/50" />
                 <input
-                  type="text"
+                  type="email"
                   required
-                  value={firstName}
-                  onChange={(e) => setFirstName(e.target.value)}
-                  placeholder="John"
-                  className="w-full rounded-xl border border-[#071a3d]/20 bg-transparent focus:bg-transparent pl-9 pr-3 py-2.5 text-sm font-bold text-[#071a3d] placeholder:font-normal placeholder:text-[#071a3d]/40 focus:border-[#071a3d] focus:outline-none focus:ring-2 focus:ring-[#ffee8c] transition-all dark:border-[#c78c06]/40 dark:bg-transparent dark:focus:bg-transparent dark:text-[#ffee8c] dark:placeholder:text-[#ddd3d2]/40 dark:focus:border-[#c78c06] dark:focus:ring-[#c78c06]/30"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="e.g. name@company.com"
+                  className={inputClass}
                 />
               </div>
             </div>
 
-            {/* Last Name */}
+            {/* Password Field */}
             <div>
-              <label className="mb-1.5 block text-xs font-semibold text-[#071a3d] dark:text-[#ddd3d2]">
-                Last Name <span className="text-red-500">*</span>
-              </label>
+              <div className="mb-1.5 flex items-center justify-between">
+                <label className="text-xs font-semibold text-[#071a3d] dark:text-[#ddd3d2]">
+                  Password <span className="text-red-500">*</span>
+                </label>
+                <a
+                  href="#forgot-password"
+                  onClick={(e) => {
+                    e.preventDefault()
+                    alert('Password reset instructions will be sent to your email.')
+                  }}
+                  className="text-[11px] font-bold text-[#071a3d] hover:underline dark:text-[#c78c06]"
+                >
+                  Forgot password?
+                </a>
+              </div>
               <div className="relative">
-                <User className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[#071a3d]/50 dark:text-[#ddd3d2]/50" />
+                <Lock className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[#071a3d]/50 dark:text-[#ddd3d2]/50" />
                 <input
-                  type="text"
+                  type={showPassword ? 'text' : 'password'}
                   required
-                  value={lastName}
-                  onChange={(e) => setLastName(e.target.value)}
-                  placeholder="Doe"
-                  className="w-full rounded-xl border border-[#071a3d]/20 bg-transparent focus:bg-transparent pl-9 pr-3 py-2.5 text-sm font-bold text-[#071a3d] placeholder:font-normal placeholder:text-[#071a3d]/40 focus:border-[#071a3d] focus:outline-none focus:ring-2 focus:ring-[#ffee8c] transition-all dark:border-[#c78c06]/40 dark:bg-transparent dark:focus:bg-transparent dark:text-[#ffee8c] dark:placeholder:text-[#ddd3d2]/40 dark:focus:border-[#c78c06] dark:focus:ring-[#c78c06]/30"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="••••••••"
+                  className={inputClassWithRightIcon}
                 />
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* Email Field (Both modes) */}
-        <div>
-          <label className="mb-1.5 block text-xs font-semibold text-[#071a3d] dark:text-[#ddd3d2]">
-            Email Address <span className="text-red-500">*</span>
-          </label>
-          <div className="relative">
-            <Mail className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[#071a3d]/50 dark:text-[#ddd3d2]/50" />
-            <input
-              type="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="you@company.com"
-              className="w-full rounded-xl border border-[#071a3d]/20 bg-transparent focus:bg-transparent pl-9 pr-3 py-2.5 text-sm font-bold text-[#071a3d] placeholder:font-normal placeholder:text-[#071a3d]/40 focus:border-[#071a3d] focus:outline-none focus:ring-2 focus:ring-[#ffee8c] transition-all dark:border-[#c78c06]/40 dark:bg-transparent dark:focus:bg-transparent dark:text-[#ffee8c] dark:placeholder:text-[#ddd3d2]/40 dark:focus:border-[#c78c06] dark:focus:ring-[#c78c06]/30"
-            />
-          </div>
-        </div>
-
-        {/* Gender & Country Fields (Sign Up mode) */}
-        {mode === 'signup' && (
-          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
-            {/* Gender */}
-            <div>
-              <label className="mb-1.5 block text-xs font-semibold text-[#071a3d] dark:text-[#ddd3d2]">
-                Gender <span className="text-red-500">*</span>
-              </label>
-              <div className="relative">
-                <Users className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[#071a3d]/50 dark:text-[#ddd3d2]/50" />
-                <select
-                  required
-                  value={gender}
-                  onChange={(e) => setGender(e.target.value)}
-                  className="w-full appearance-none rounded-xl border border-[#071a3d]/20 bg-transparent focus:bg-transparent pl-9 pr-8 py-2.5 text-sm font-bold text-[#071a3d] focus:border-[#071a3d] focus:outline-none focus:ring-2 focus:ring-[#ffee8c] transition-all dark:border-[#c78c06]/40 dark:bg-transparent dark:focus:bg-transparent dark:text-[#ffee8c] dark:focus:border-[#c78c06] dark:focus:ring-[#c78c06]/30"
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[#071a3d]/50 hover:text-[#071a3d] dark:text-[#ddd3d2]/50 dark:hover:text-white"
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
                 >
-                  <option value="" disabled className="bg-white text-[#071a3d] font-normal dark:bg-[#071a3d] dark:text-[#ffee8c]">
-                    Select gender
-                  </option>
-                  <option value="Male" className="bg-white text-[#071a3d] font-normal dark:bg-[#071a3d] dark:text-[#ffee8c]">
-                    Male
-                  </option>
-                  <option value="Female" className="bg-white text-[#071a3d] font-normal dark:bg-[#071a3d] dark:text-[#ffee8c]">
-                    Female
-                  </option>
-                  <option value="Non-binary / Other" className="bg-white text-[#071a3d] font-normal dark:bg-[#071a3d] dark:text-[#ffee8c]">
-                    Non-binary / Other
-                  </option>
-                  <option value="Prefer not to say" className="bg-white text-[#071a3d] font-normal dark:bg-[#071a3d] dark:text-[#ffee8c]">
-                    Prefer not to say
-                  </option>
-                </select>
-                <div className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[#071a3d]/50 dark:text-[#ddd3d2]/50 text-xs">
-                  ▼
-                </div>
+                  {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                </button>
               </div>
             </div>
-
-            {/* Country */}
-            <div>
-              <label className="mb-1.5 block text-xs font-semibold text-[#071a3d] dark:text-[#ddd3d2]">
-                Country <span className="text-red-500">*</span>
-              </label>
-              <div className="relative">
-                <Globe className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[#071a3d]/50 dark:text-[#ddd3d2]/50" />
-                <select
-                  required
-                  value={country}
-                  onChange={(e) => setCountry(e.target.value)}
-                  className="w-full appearance-none rounded-xl border border-[#071a3d]/20 bg-transparent focus:bg-transparent pl-9 pr-8 py-2.5 text-sm font-bold text-[#071a3d] focus:border-[#071a3d] focus:outline-none focus:ring-2 focus:ring-[#ffee8c] transition-all dark:border-[#c78c06]/40 dark:bg-transparent dark:focus:bg-transparent dark:text-[#ffee8c] dark:focus:border-[#c78c06] dark:focus:ring-[#c78c06]/30"
-                >
-                  <option value="" disabled className="bg-white text-[#071a3d] font-normal dark:bg-[#071a3d] dark:text-[#ffee8c]">
-                    Select country
-                  </option>
-                  <option value="United States" className="bg-white text-[#071a3d] font-normal dark:bg-[#071a3d] dark:text-[#ffee8c]">
-                    United States
-                  </option>
-                  <option value="India" className="bg-white text-[#071a3d] font-normal dark:bg-[#071a3d] dark:text-[#ffee8c]">
-                    India
-                  </option>
-                  <option value="United Kingdom" className="bg-white text-[#071a3d] font-normal dark:bg-[#071a3d] dark:text-[#ffee8c]">
-                    United Kingdom
-                  </option>
-                  <option value="Canada" className="bg-white text-[#071a3d] font-normal dark:bg-[#071a3d] dark:text-[#ffee8c]">
-                    Canada
-                  </option>
-                  <option value="Australia" className="bg-white text-[#071a3d] font-normal dark:bg-[#071a3d] dark:text-[#ffee8c]">
-                    Australia
-                  </option>
-                  <option value="Germany" className="bg-white text-[#071a3d] font-normal dark:bg-[#071a3d] dark:text-[#ffee8c]">
-                    Germany
-                  </option>
-                  <option value="France" className="bg-white text-[#071a3d] font-normal dark:bg-[#071a3d] dark:text-[#ffee8c]">
-                    France
-                  </option>
-                  <option value="Japan" className="bg-white text-[#071a3d] font-normal dark:bg-[#071a3d] dark:text-[#ffee8c]">
-                    Japan
-                  </option>
-                  <option value="Brazil" className="bg-white text-[#071a3d] font-normal dark:bg-[#071a3d] dark:text-[#ffee8c]">
-                    Brazil
-                  </option>
-                  <option value="Singapore" className="bg-white text-[#071a3d] font-normal dark:bg-[#071a3d] dark:text-[#ffee8c]">
-                    Singapore
-                  </option>
-                  <option value="United Arab Emirates" className="bg-white text-[#071a3d] font-normal dark:bg-[#071a3d] dark:text-[#ffee8c]">
-                    United Arab Emirates
-                  </option>
-                  <option value="Other" className="bg-white text-[#071a3d] font-normal dark:bg-[#071a3d] dark:text-[#ffee8c]">
-                    Other
-                  </option>
-                </select>
-                <div className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[#071a3d]/50 dark:text-[#ddd3d2]/50 text-xs">
-                  ▼
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* Password Field (Both modes) */}
-        <div>
-          <div className="mb-1.5 flex items-center justify-between">
-            <label className="text-xs font-semibold text-[#071a3d] dark:text-[#ddd3d2]">
-              Password <span className="text-red-500">*</span>
-            </label>
-            {mode === 'login' && (
-              <a
-                href="#forgot-password"
-                onClick={(e) => {
-                  e.preventDefault()
-                  alert('Password reset instructions will be sent to your email.')
-                }}
-                className="text-[11px] font-bold text-[#071a3d] hover:underline dark:text-[#c78c06]"
-              >
-                Forgot password?
-              </a>
-            )}
-          </div>
-          <div className="relative">
-            <Lock className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[#071a3d]/50 dark:text-[#ddd3d2]/50" />
-            <input
-              type={showPassword ? 'text' : 'password'}
-              required
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="••••••••"
-              className="w-full rounded-xl border border-[#071a3d]/20 bg-transparent focus:bg-transparent pl-9 pr-10 py-2.5 text-sm font-bold text-[#071a3d] placeholder:font-normal placeholder:text-[#071a3d]/40 focus:border-[#071a3d] focus:outline-none focus:ring-2 focus:ring-[#ffee8c] transition-all dark:border-[#c78c06]/40 dark:bg-transparent dark:focus:bg-transparent dark:text-[#ffee8c] dark:placeholder:text-[#ddd3d2]/40 dark:focus:border-[#c78c06] dark:focus:ring-[#c78c06]/30"
-            />
-            <button
-              type="button"
-              onClick={() => setShowPassword(!showPassword)}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-[#071a3d]/50 hover:text-[#071a3d] dark:text-[#ddd3d2]/50 dark:hover:text-white"
-              aria-label={showPassword ? 'Hide password' : 'Show password'}
-            >
-              {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
-            </button>
-          </div>
-        </div>
-
-        {/* Confirm Password Field (Sign Up mode) */}
-        {mode === 'signup' && (
-          <div>
-            <label className="mb-1.5 block text-xs font-semibold text-[#071a3d] dark:text-[#ddd3d2]">
-              Confirm Password <span className="text-red-500">*</span>
-            </label>
-            <div className="relative">
-              <Lock className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[#071a3d]/50 dark:text-[#ddd3d2]/50" />
-              <input
-                type={showConfirmPassword ? 'text' : 'password'}
-                required
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                placeholder="••••••••"
-                className="w-full rounded-xl border border-[#071a3d]/20 bg-transparent focus:bg-transparent pl-9 pr-10 py-2.5 text-sm font-bold text-[#071a3d] placeholder:font-normal placeholder:text-[#071a3d]/40 focus:border-[#071a3d] focus:outline-none focus:ring-2 focus:ring-[#ffee8c] transition-all dark:border-[#c78c06]/40 dark:bg-transparent dark:focus:bg-transparent dark:text-[#ffee8c] dark:placeholder:text-[#ddd3d2]/40 dark:focus:border-[#c78c06] dark:focus:ring-[#c78c06]/30"
-              />
-              <button
-                type="button"
-                onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-[#071a3d]/50 hover:text-[#071a3d] dark:text-[#ddd3d2]/50 dark:hover:text-white"
-                aria-label={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
-              >
-                {showConfirmPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
-              </button>
-            </div>
-            {confirmPassword && password !== confirmPassword && (
-              <p className="mt-1 text-[11px] font-semibold text-red-500">Passwords do not match.</p>
-            )}
-          </div>
+          </>
         )}
 
         {/* Submit Button */}

@@ -8,6 +8,14 @@ export interface UserProfile {
   email: string
   gender: string
   country?: string
+  inOrganization?: 'yes' | 'no'
+  organizationName?: string
+  industry?: string
+  orgAddress?: string
+  orgCountry?: string
+  orgState?: string
+  orgCity?: string
+  orgZipCode?: string
 }
 
 interface SignUpData {
@@ -17,6 +25,14 @@ interface SignUpData {
   gender: string
   country?: string
   password: string
+  inOrganization?: 'yes' | 'no'
+  organizationName?: string
+  industry?: string
+  orgAddress?: string
+  orgCountry?: string
+  orgState?: string
+  orgCity?: string
+  orgZipCode?: string
 }
 
 interface AuthContextType {
@@ -139,6 +155,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       email: data.email.trim(),
       gender: data.gender,
       country: data.country,
+      inOrganization: data.inOrganization,
+      organizationName: data.organizationName,
+      industry: data.industry,
+      orgAddress: data.orgAddress,
+      orgCountry: data.orgCountry,
+      orgState: data.orgState,
+      orgCity: data.orgCity,
+      orgZipCode: data.orgZipCode,
     }
 
     setUser(newUser)

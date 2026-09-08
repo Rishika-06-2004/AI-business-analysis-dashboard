@@ -16,7 +16,7 @@ export default function SignUpPage() {
         {/* Background glow effects */}
         <div className="pointer-events-none absolute left-1/2 top-20 -z-10 h-[450px] w-[650px] -translate-x-1/2 rounded-full bg-gradient-to-tr from-[#ffee8c]/40 via-[#fdf7d3] to-transparent blur-3xl dark:from-[#c78c06]/20 dark:via-[#22333b]/40" />
 
-        <div className="mx-auto max-w-lg">
+        <div className="mx-auto max-w-2xl">
           {/* Back button */}
           <Link
             href="/"
