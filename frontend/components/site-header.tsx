@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ChevronDown, LogOut, Menu, UserCheck, X } from 'lucide-react'
 import { useAuth } from './auth-provider'
 import { ThemeToggle } from './theme-toggle'
@@ -19,6 +19,21 @@ export function SiteHeader() {
   const [open, setOpen] = useState(false)
   const [userDropdownOpen, setUserDropdownOpen] = useState(false)
   const { user, openAuthModal, logout } = useAuth()
+  const dropdownRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+        setUserDropdownOpen(false)
+      }
+    }
+    if (userDropdownOpen) {
+      document.addEventListener('mousedown', handleClickOutside)
+    }
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside)
+    }
+  }, [userDropdownOpen])
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 12)
@@ -102,7 +117,7 @@ export function SiteHeader() {
 
             {user ? (
               /* User Profile Avatar Dropdown */
-              <div className="relative">
+              <div className="relative" ref={dropdownRef}>
                 <button
                   type="button"
                   onClick={() => setUserDropdownOpen(!userDropdownOpen)}

@@ -162,9 +162,7 @@ export function AuthForm({
         setTimeout(() => {
           if (onSuccess) onSuccess()
           closeAuthModal()
-          if (redirectOnSuccess) {
-            router.push('/')
-          }
+          router.push('/full_dashboard')
         }, 1200)
       } else {
         setError(res.error || 'Failed to create account.')
@@ -189,9 +187,7 @@ export function AuthForm({
         setTimeout(() => {
           if (onSuccess) onSuccess()
           closeAuthModal()
-          if (redirectOnSuccess) {
-            router.push('/')
-          }
+          router.push('/full_dashboard')
         }, 1000)
       } else {
         setError(res.error || 'Failed to sign in.')

@@ -124,22 +124,24 @@ export default function FullDashboardPage() {
         <div className="space-y-5">
           {/* Logo & Toggle Hide Button */}
           <div className="flex items-center justify-between border-b border-[#071a3d]/10 dark:border-[#c78c06]/20 pb-3">
-            <Link href="/" className="flex items-center gap-2.5 overflow-hidden">
-              <span className="relative grid size-9 place-items-center rounded-xl bg-[#071a3d] text-[#ffee8c] dark:bg-[#c78c06] dark:text-black font-bold shadow-md shrink-0">
-                <BarChart3 className="size-5" />
-              </span>
-              {!sidebarCollapsed && (
+            {!sidebarCollapsed ? (
+              <Link href="/" className="flex items-center gap-2.5 overflow-hidden">
+                <span className="relative grid size-9 place-items-center rounded-xl bg-[#071a3d] text-[#ffee8c] dark:bg-[#c78c06] dark:text-black font-bold shadow-md shrink-0">
+                  <BarChart3 className="size-5" />
+                </span>
                 <div>
                   <span className="block font-bold text-base leading-none text-[#071a3d] dark:text-white">SalesPro</span>
                   <span className="text-[9px] font-mono text-[#071a3d]/60 dark:text-[#c78c06] uppercase tracking-wider font-semibold">AI Assistant</span>
                 </div>
-              )}
-            </Link>
+              </Link>
+            ) : null}
 
             <button
               type="button"
               onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
-              className="p-1.5 rounded-lg border border-[#071a3d]/15 text-[#071a3d] dark:border-[#c78c06]/30 dark:text-[#ddd3d2] hover:bg-[#ffee8c]/60 dark:hover:bg-[#22333b] transition"
+              className={`p-1.5 rounded-lg border border-[#071a3d]/15 text-[#071a3d] dark:border-[#c78c06]/30 dark:text-[#ddd3d2] hover:bg-[#ffee8c]/60 dark:hover:bg-[#22333b] transition ${
+                sidebarCollapsed ? 'mx-auto' : ''
+              }`}
               title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
             >
               {sidebarCollapsed ? <ChevronRight className="size-4" /> : <ChevronLeft className="size-4" />}
