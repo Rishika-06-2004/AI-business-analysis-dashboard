@@ -22,6 +22,14 @@ class SignupRequest(BaseModel):
     org_city: Optional[str] = None
     org_zip_code: Optional[str] = None
 
+class LoginRequest(BaseModel):
+    email: EmailStr
+    password: str
+
+class OTPVerifyRequest(BaseModel):
+    email: EmailStr
+    otp: str
+
 
 
 

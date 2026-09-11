@@ -45,6 +45,7 @@ interface AuthContextType {
   login: (email: string, password: string) => Promise<{ success: boolean; error?: string }>
   signup: (data: SignUpData) => Promise<{ success: boolean; error?: string }>
   logout: () => void
+  setAuthenticatedUser: (user: UserProfile) => void
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined)
@@ -233,6 +234,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }
 
+  const setAuthenticatedUser = (user: UserProfile) => {
+  setUser(user)
+
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(user))
+  } catch {
+    // ignore storage errors
+  }
+}
+
   return (
     <AuthContext.Provider
       value={{
@@ -245,7 +256,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         login,
         signup,
         logout,
-      }}
+        setAuthenticatedUser,
+}}
     >
       {children}
     </AuthContext.Provider>
