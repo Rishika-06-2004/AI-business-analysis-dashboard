@@ -20,7 +20,7 @@ CREATE TABLE IF NOT EXISTS organizations (
 CREATE TABLE IF NOT EXISTS users (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
 
-    organization_id UUID NOT NULL
+    organization_id UUID 
         REFERENCES organizations(id)
         ON DELETE CASCADE,
 
