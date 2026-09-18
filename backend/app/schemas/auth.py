@@ -26,11 +26,14 @@ class LoginRequest(BaseModel):
     email: EmailStr
     password: str
 
-class OTPVerifyRequest(BaseModel):
+class ForgotPasswordRequest(BaseModel):
+    email: EmailStr
+
+class VerifyResetOTPRequest(BaseModel):
     email: EmailStr
     otp: str
 
-
-
-
-    
+class ResetPasswordRequest(BaseModel):
+    email: EmailStr
+    otp: str
+    new_password: str

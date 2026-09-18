@@ -1,7 +1,7 @@
 'use client'
 
 import {API_URL} from '@/lib/api'
-import React, { useState } from 'react'
+import React, { useState, useRef, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import {
   CheckCircle2,
@@ -21,13 +21,17 @@ import {
   Landmark,
   Building,
   Hash,
+  KeyRound,
+  ShieldCheck,
+  ArrowLeft,
+  RotateCw,
 } from 'lucide-react'
 import { useAuth } from './auth-provider'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 
 interface AuthFormProps {
-  mode: 'login' | 'signup'
-  onSwitchMode?: (mode: 'login' | 'signup') => void
+  mode: 'login' | 'signup' | 'forgot-password'
+  onSwitchMode?: (mode: 'login' | 'signup' | 'forgot-password') => void
   onSuccess?: () => void
   redirectOnSuccess?: boolean
 }
@@ -40,6 +44,13 @@ export function AuthForm({
 }: AuthFormProps) {
   const router = useRouter()
   const { login, signup, closeAuthModal, setAuthenticatedUser } = useAuth()
+
+  // Active mode state (supports local switching between login and forgot-password)
+  const [activeMode, setActiveMode] = useState<'login' | 'signup' | 'forgot-password'>(mode)
+
+  useEffect(() => {
+    setActiveMode(mode)
+  }, [mode])
 
   // Personal details state
   const [firstName, setFirstName] = useState('')
@@ -67,14 +78,39 @@ export function AuthForm({
   const [error, setError] = useState<string | null>(null)
   const [successMsg, setSuccessMsg] = useState<string | null>(null)
 
-  const [otpStep, setOtpStep] = useState(false)
-  const [otp, setOtp] = useState('')
-  const [loginEmail, setLoginEmail] = useState('')
+  // Forgot password states
+  const [forgotStep, setForgotStep] = useState<'email' | 'otp' | 'new-password' | 'success'>('email')
+  const [forgotEmail, setForgotEmail] = useState('')
+  const [otpDigits, setOtpDigits] = useState<string[]>(['', '', '', '', '', ''])
+  const otpRefs = useRef<(HTMLInputElement | null)[]>([])
+  const [resendCooldown, setResendCooldown] = useState(0)
+  const [newPassword, setNewPassword] = useState('')
+  const [confirmNewPassword, setConfirmNewPassword] = useState('')
+  const [showNewPassword, setShowNewPassword] = useState(false)
+  const [showConfirmNewPassword, setShowConfirmNewPassword] = useState(false)
+
+  // Resend cooldown timer
+  useEffect(() => {
+    if (resendCooldown > 0) {
+      const timer = setTimeout(() => setResendCooldown((prev) => prev - 1), 1000)
+      return () => clearTimeout(timer)
+    }
+  }, [resendCooldown])
+
+  const switchMode = (newMode: 'login' | 'signup' | 'forgot-password') => {
+    setActiveMode(newMode)
+    setError(null)
+    setSuccessMsg(null)
+    if (newMode === 'forgot-password' && email && !forgotEmail) {
+      setForgotEmail(email)
+    }
+    if (onSwitchMode) onSwitchMode(newMode)
+  }
 
   const handleSubmit = async (e: React.FormEvent) => {
-  e.preventDefault()
+    e.preventDefault()
 
-    if (mode === 'signup') {
+    if (activeMode === 'signup') {
       // Validate Organization details if Yes selected
       if (inOrganization === 'yes') {
         if (!orgName.trim()) {
@@ -171,104 +207,250 @@ export function AuthForm({
         setError(res.error || 'Failed to create account.')
       }
     } else {
-  // Login mode - Step 1: Email + Password
-  if (!email || !email.includes('@')) {
-    setError('Please enter a valid email address.')
-    return
+      // Login mode - Direct login with email and password
+      if (!email || !email.includes('@')) {
+        setError('Please enter a valid email address.')
+        return
+      }
+
+      if (!password) {
+        setError('Please enter your password.')
+        return
+      }
+
+      setLoading(true)
+      setError(null)
+
+      try {
+        const response = await fetch(`${API_URL}/auth/login`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            email: email.trim(),
+            password,
+          }),
+        })
+
+        const data = await response.json()
+
+        if (!response.ok) {
+          setError(data.detail || 'Invalid email or password.')
+          setLoading(false)
+          return
+        }
+
+        setSuccessMsg('Login successful! Welcome back.')
+
+        setAuthenticatedUser({
+          firstName: data.first_name || data.email.split('@')[0].split(/[._-]/)[0],
+          lastName: data.last_name || data.email.split('@')[0].split(/[._-]/)[1] || '',
+          email: data.email,
+          gender: data.gender || 'Female',
+          country: data.country || 'India',
+          inOrganization: data.in_organization || 'no',
+          organizationName: data.organization_name,
+        })
+
+        setTimeout(() => {
+          if (onSuccess) onSuccess()
+          closeAuthModal()
+          router.push('/full_dashboard')
+        }, 800)
+      } catch (error) {
+        console.error('Login error:', error)
+        setError('Unable to connect to the backend. Please try again.')
+      } finally {
+        setLoading(false)
+      }
+    }
   }
 
-  if (!password) {
-    setError('Please enter your password.')
-    return
-  }
-
-  setLoading(true)
-
-  try {
-    const response = await fetch(`${API_URL}/auth/login`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        email,
-        password,
-      }),
-    })
-
-    const data = await response.json()
-
-    if (!response.ok) {
-      setError(data.detail || 'Invalid email or password.')
-      setLoading(false)
+  // OTP box keyboard & paste handlers
+  const handleOtpChange = (index: number, value: string) => {
+    const cleanVal = value.replace(/\D/g, '')
+    if (!cleanVal) {
+      const newDigits = [...otpDigits]
+      newDigits[index] = ''
+      setOtpDigits(newDigits)
       return
     }
 
-    setSuccessMsg('OTP sent successfully to your email.')
-    setError(null)
+    if (cleanVal.length > 1) {
+      const pasted = cleanVal.slice(0, 6).split('')
+      const newDigits = [...otpDigits]
+      pasted.forEach((ch, idx) => {
+        if (index + idx < 6) {
+          newDigits[index + idx] = ch
+        }
+      })
+      setOtpDigits(newDigits)
+      const nextIdx = Math.min(index + pasted.length, 5)
+      otpRefs.current[nextIdx]?.focus()
+      return
+    }
 
-    setLoginEmail(email)
-    setOtpStep(true)
+    const newDigits = [...otpDigits]
+    newDigits[index] = cleanVal[cleanVal.length - 1]
+    setOtpDigits(newDigits)
 
-  } catch (error) {
-    console.error('Login error:', error)
-    setError('Unable to connect to the backend. Please try again.')
+    if (index < 5) {
+      otpRefs.current[index + 1]?.focus()
+    }
   }
 
-  setLoading(false)
-}
+  const handleOtpKeyDown = (index: number, e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Backspace') {
+      if (!otpDigits[index] && index > 0) {
+        otpRefs.current[index - 1]?.focus()
+      }
+    } else if (e.key === 'ArrowLeft' && index > 0) {
+      otpRefs.current[index - 1]?.focus()
+    } else if (e.key === 'ArrowRight' && index < 5) {
+      otpRefs.current[index + 1]?.focus()
+    }
   }
 
-    
+  const handleOtpPaste = (e: React.ClipboardEvent<HTMLInputElement>) => {
+    e.preventDefault()
+    const text = e.clipboardData.getData('text').replace(/\D/g, '').slice(0, 6)
+    if (!text) return
+    const newDigits = [...otpDigits]
+    text.split('').forEach((ch, i) => {
+      if (i < 6) newDigits[i] = ch
+    })
+    setOtpDigits(newDigits)
+    const nextFocus = Math.min(text.length, 5)
+    otpRefs.current[nextFocus]?.focus()
+  }
 
-  const handleVerifyOTP = async () => {
-    if (!otp || otp.length !== 6) {
-      setError('Please enter the 6-digit OTP.')
+  // Forgot password flow API calls
+  const handleSendResetOtp = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault()
+    if (!forgotEmail || !forgotEmail.includes('@')) {
+      setError('Please enter a valid email address.')
       return
     }
 
     setLoading(true)
     setError(null)
+    setSuccessMsg(null)
 
     try {
-      const response = await fetch(`${API_URL}/auth/verify-otp`, {
+      const res = await fetch(`${API_URL}/auth/forgot-password`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          email: loginEmail,
-          otp,
-        }),
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: forgotEmail.trim() }),
       })
+      const data = await res.json()
 
-      const data = await response.json()
-
-      if (!response.ok) {
-        setError(data.detail || 'Invalid or expired OTP.')
+      if (!res.ok) {
+        setError(data.detail || 'Failed to send reset code.')
         setLoading(false)
         return
       }
 
-      setSuccessMsg('Login successful!')
-      setAuthenticatedUser({
-        firstName: data.email.split('@')[0].split(/[._-]/)[0],
-        lastName: data.email.split('@')[0].split(/[._-]/)[1] || '',
-        email: data.email,
-        gender: 'Female',
-        country: 'India',
-      })
+      setSuccessMsg('Reset OTP sent successfully to your email!')
+      setForgotStep('otp')
+      setResendCooldown(60)
+      setOtpDigits(['', '', '', '', '', ''])
+      setTimeout(() => {
+        otpRefs.current[0]?.focus()
+      }, 150)
+    } catch (err) {
+      console.error('Send OTP error:', err)
+      setError('Unable to connect to the backend server. Please try again.')
+    } finally {
+      setLoading(false)
+    }
+  }
 
+  const handleResendOtp = async () => {
+    if (resendCooldown > 0 || loading) return
+    await handleSendResetOtp()
+  }
 
-    router.push('/full_dashboard')
-
-    } catch (error) {
-      console.error('OTP verification error:', error)
-      setError('Unable to connect to the backend. Please try again.')
+  const handleVerifyResetOtp = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault()
+    const fullCode = otpDigits.join('')
+    if (fullCode.length !== 6) {
+      setError('Please enter the complete 6-digit verification code.')
+      return
     }
 
-    setLoading(false)
+    setLoading(true)
+    setError(null)
+    setSuccessMsg(null)
+
+    try {
+      const res = await fetch(`${API_URL}/auth/verify-reset-otp`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: forgotEmail.trim(), otp: fullCode }),
+      })
+      const data = await res.json()
+
+      if (!res.ok) {
+        setError(data.detail || 'Invalid or expired verification code.')
+        setLoading(false)
+        return
+      }
+
+      setSuccessMsg('Code verified successfully!')
+      setForgotStep('new-password')
+    } catch (err) {
+      console.error('Verify OTP error:', err)
+      setError('Unable to connect to the backend server. Please try again.')
+    } finally {
+      setLoading(false)
+    }
   }
+
+  const handleResetPassword = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault()
+    if (!newPassword || newPassword.length < 6) {
+      setError('Password must be at least 6 characters long.')
+      return
+    }
+    if (newPassword !== confirmNewPassword) {
+      setError('Passwords do not match.')
+      return
+    }
+
+    setLoading(true)
+    setError(null)
+    setSuccessMsg(null)
+
+    const fullCode = otpDigits.join('')
+    try {
+      const res = await fetch(`${API_URL}/auth/reset-password`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: forgotEmail.trim(),
+          otp: fullCode,
+          new_password: newPassword,
+        }),
+      })
+      const data = await res.json()
+
+      if (!res.ok) {
+        setError(data.detail || 'Failed to update password.')
+        setLoading(false)
+        return
+      }
+
+      setSuccessMsg(data.message || 'Password successfully updated!')
+      setForgotStep('success')
+    } catch (err) {
+      console.error('Reset password error:', err)
+      setError('Unable to connect to the backend server. Please try again.')
+    } finally {
+      setLoading(false)
+    }
+  }
+
 
   // Input styles:
   // Input styles: Light mode kept as font-bold text-[#071a3d], Dark mode updated to dark:font-normal and one shade lighter yellow (#fff7b8)
@@ -294,27 +476,83 @@ export function AuthForm({
     <div className="w-full">
       {/* Header Badge */}
       <div className="mb-5 text-center">
-        <div className="mx-auto mb-2.5 inline-flex items-center gap-2 rounded-full border border-[#071a3d]/20 bg-[#ffee8c]/40 px-3.5 py-1 text-xs font-bold text-[#071a3d] dark:border-[#c78c06]/40 dark:bg-[#c78c06]/20 dark:text-[#c78c06]">
-          <span>{mode === 'signup' ? 'Join Lumen Intelligence' : 'Welcome Back'}</span>
-        </div>
-        <h2 className="font-serif text-2xl font-bold tracking-tight text-[#071a3d] sm:text-3xl dark:text-[#ddd3d2]">
-          {mode === 'signup' ? 'Create your account' : 'Sign in to your account'}
-        </h2>
-        <p className="mt-1 text-xs sm:text-sm text-[#071a3d]/70 dark:text-[#ddd3d2]/80">
-          {mode === 'signup'
-            ? 'Get instant access to AI business intelligence & deep insights'
-            : 'Enter your credentials to access your dashboards and analytics'}
-        </p>
+        {activeMode === 'forgot-password' ? (
+          <>
+            <div className="mx-auto mb-2.5 inline-flex items-center gap-2 rounded-full border border-[#071a3d]/20 bg-[#ffee8c]/40 px-3.5 py-1 text-xs font-bold text-[#071a3d] dark:border-[#c78c06]/40 dark:bg-[#c78c06]/20 dark:text-[#c78c06]">
+              {forgotStep === 'email' && (
+                <>
+                  <KeyRound className="size-3.5" />
+                  <span>Reset Password Form</span>
+                </>
+              )}
+              {forgotStep === 'otp' && (
+                <>
+                  <ShieldCheck className="size-3.5" />
+                  <span>Verification Code</span>
+                </>
+              )}
+              {forgotStep === 'new-password' && (
+                <>
+                  <Lock className="size-3.5" />
+                  <span>Create New Password</span>
+                </>
+              )}
+              {forgotStep === 'success' && (
+                <>
+                  <CheckCircle2 className="size-3.5" />
+                  <span>Password Reset</span>
+                </>
+              )}
+            </div>
+            <h2 className="font-serif text-2xl font-bold tracking-tight text-[#071a3d] sm:text-3xl dark:text-[#ddd3d2]">
+              {forgotStep === 'email' && 'Forgot Password'}
+              {forgotStep === 'otp' && 'Enter Verification Code'}
+              {forgotStep === 'new-password' && 'Set New Password'}
+              {forgotStep === 'success' && 'Password Updated!'}
+            </h2>
+            <p className="mt-1.5 text-xs sm:text-sm text-[#071a3d]/70 dark:text-[#ddd3d2]/80 max-w-sm mx-auto">
+              {forgotStep === 'email' && (
+                "Enter your registered email address below and we'll send a 6-digit OTP code to verify and reset your password."
+              )}
+              {forgotStep === 'otp' && (
+                <span>
+                  Enter the 6-digit verification code sent to{' '}
+                  <strong className="font-bold text-[#071a3d] dark:text-[#ffee8c]">{forgotEmail}</strong>.
+                </span>
+              )}
+              {forgotStep === 'new-password' && (
+                'Your code has been verified. Enter your new password below to regain account access.'
+              )}
+              {forgotStep === 'success' && (
+                'Your password has been successfully reset. You can now sign in with your new password.'
+              )}
+            </p>
+          </>
+        ) : (
+          <>
+            <div className="mx-auto mb-2.5 inline-flex items-center gap-2 rounded-full border border-[#071a3d]/20 bg-[#ffee8c]/40 px-3.5 py-1 text-xs font-bold text-[#071a3d] dark:border-[#c78c06]/40 dark:bg-[#c78c06]/20 dark:text-[#c78c06]">
+              <span>{activeMode === 'signup' ? 'Join Lumen Intelligence' : 'Welcome Back'}</span>
+            </div>
+            <h2 className="font-serif text-2xl font-bold tracking-tight text-[#071a3d] sm:text-3xl dark:text-[#ddd3d2]">
+              {activeMode === 'signup' ? 'Create your account' : 'Sign in to your account'}
+            </h2>
+            <p className="mt-1 text-xs sm:text-sm text-[#071a3d]/70 dark:text-[#ddd3d2]/80">
+              {activeMode === 'signup'
+                ? 'Get instant access to AI business intelligence & deep insights'
+                : 'Enter your credentials to access your dashboards and analytics'}
+            </p>
+          </>
+        )}
       </div>
 
-      {/* Mode Switcher Tabs */}
-      {onSwitchMode && (
+      {/* Mode Switcher Tabs (Only shown when not in forgot-password mode) */}
+      {onSwitchMode && activeMode !== 'forgot-password' && (
         <div className="mb-5 flex rounded-xl border border-[#071a3d]/15 bg-[#fdf7d3] p-1 dark:border-[#c78c06]/30 dark:bg-[#22333b]">
           <button
             type="button"
-            onClick={() => onSwitchMode('login')}
+            onClick={() => switchMode('login')}
             className={`flex-1 rounded-lg py-2 text-xs font-bold transition-all ${
-              mode === 'login'
+              activeMode === 'login'
                 ? 'bg-[#071a3d] text-white shadow-sm dark:bg-[#c78c06] dark:text-black font-bold'
                 : 'text-[#071a3d]/70 hover:text-[#071a3d] dark:text-[#ddd3d2]/70 dark:hover:text-white'
             }`}
@@ -323,9 +561,9 @@ export function AuthForm({
           </button>
           <button
             type="button"
-            onClick={() => onSwitchMode('signup')}
+            onClick={() => switchMode('signup')}
             className={`flex-1 rounded-lg py-2 text-xs font-bold transition-all ${
-              mode === 'signup'
+              activeMode === 'signup'
                 ? 'bg-[#071a3d] text-white shadow-sm dark:bg-[#c78c06] dark:text-black font-bold'
                 : 'text-[#071a3d]/70 hover:text-[#071a3d] dark:text-[#ddd3d2]/70 dark:hover:text-white'
             }`}
@@ -352,7 +590,7 @@ export function AuthForm({
 
       {/* Form Container */}
       <form onSubmit={handleSubmit} className="space-y-4">
-        {mode === 'signup' && (
+        {activeMode === 'signup' && (
           <>
             {/* DIV 1: Organization Details Section */}
             <div className="rounded-2xl border border-[#071a3d]/15 bg-[#fdf7d3]/50 p-4 transition-all dark:border-[#c78c06]/30 dark:bg-[#1a2830]">
@@ -837,137 +1075,348 @@ export function AuthForm({
           </>
         )}
 
+        {/* FORGOT PASSWORD MODE */}
+        {activeMode === 'forgot-password' && (
+          <>
+            {/* Step 1: Email Entry (Matches reference image) */}
+            {forgotStep === 'email' && (
+              <div className="space-y-4">
+                <div>
+                  <label className="mb-1.5 block text-xs font-semibold text-[#071a3d] dark:text-[#ddd3d2]">
+                    Your e-mail address <span className="text-red-500">*</span>
+                  </label>
+                  <div className="relative">
+                    <Mail className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[#071a3d]/50 dark:text-[#ddd3d2]/50" />
+                    <input
+                      type="email"
+                      required
+                      value={forgotEmail}
+                      onChange={(e) => setForgotEmail(e.target.value)}
+                      placeholder="Your e-mail address"
+                      className={inputClass}
+                      autoFocus
+                    />
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleSendResetOtp}
+                  disabled={loading || !forgotEmail}
+                  className="group relative mt-2 flex w-full items-center justify-center gap-2 rounded-xl bg-[#071a3d] text-white hover:bg-[#ffee8c] hover:text-[#071a3d] dark:bg-[#c78c06] dark:text-black dark:hover:bg-[#ffee8c] px-5 py-3 text-sm font-bold shadow-md transition-all disabled:opacity-50"
+                >
+                  {loading ? (
+                    <Loader2 className="size-4 animate-spin" />
+                  ) : (
+                    <>
+                      <span>Reset my Password</span>
+                      <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" />
+                    </>
+                  )}
+                </button>
+              </div>
+            )}
+
+            {/* Step 2: OTP Verification Box */}
+            {forgotStep === 'otp' && (
+              <div className="space-y-4">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-semibold text-[#071a3d] dark:text-[#ddd3d2]">
+                    6-Digit Verification Code <span className="text-red-500">*</span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setForgotStep('email')}
+                    className="text-xs text-[#071a3d]/70 hover:text-[#071a3d] dark:text-[#ddd3d2]/70 dark:hover:text-white underline"
+                  >
+                    Change email
+                  </button>
+                </div>
+
+                {/* Digit boxes */}
+                <div className="flex items-center justify-center gap-2 sm:gap-2.5 py-1">
+                  {otpDigits.map((digit, idx) => (
+                    <input
+                      key={idx}
+                      ref={(el) => { otpRefs.current[idx] = el }}
+                      type="text"
+                      inputMode="numeric"
+                      autoComplete="one-time-code"
+                      maxLength={1}
+                      value={digit}
+                      onChange={(e) => handleOtpChange(idx, e.target.value)}
+                      onKeyDown={(e) => handleOtpKeyDown(idx, e)}
+                      onPaste={handleOtpPaste}
+                      className="size-11 sm:size-12 rounded-xl border-2 border-[#071a3d]/20 bg-white/40 text-center font-mono text-xl font-bold text-[#071a3d] focus:border-[#071a3d] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#ffee8c] transition-all dark:border-[#c78c06]/40 dark:bg-black/30 dark:text-[#fff7b8] dark:focus:border-[#c78c06] dark:focus:bg-black/50"
+                    />
+                  ))}
+                </div>
+
+                {/* Resend Cooldown / Resend Button */}
+                <div className="text-center text-xs text-[#071a3d]/70 dark:text-[#ddd3d2]/70">
+                  {resendCooldown > 0 ? (
+                    <span>
+                      Didn't receive the OTP? Resend in{' '}
+                      <strong className="font-bold text-[#071a3d] dark:text-[#ffee8c]">
+                        {resendCooldown}s
+                      </strong>
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={handleResendOtp}
+                      disabled={loading}
+                      className="inline-flex items-center gap-1 font-bold text-[#071a3d] hover:underline dark:text-[#c78c06] dark:hover:text-[#ffee8c]"
+                    >
+                      <RotateCw className="size-3" />
+                      <span>Resend OTP code</span>
+                    </button>
+                  )}
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleVerifyResetOtp}
+                  disabled={loading || otpDigits.join('').length !== 6}
+                  className="group relative mt-2 flex w-full items-center justify-center gap-2 rounded-xl bg-[#071a3d] text-white hover:bg-[#ffee8c] hover:text-[#071a3d] dark:bg-[#c78c06] dark:text-black dark:hover:bg-[#ffee8c] px-5 py-3 text-sm font-bold shadow-md transition-all disabled:opacity-50"
+                >
+                  {loading ? (
+                    <Loader2 className="size-4 animate-spin" />
+                  ) : (
+                    <>
+                      <span>Verify OTP</span>
+                      <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" />
+                    </>
+                  )}
+                </button>
+              </div>
+            )}
+
+            {/* Step 3: New Password & Confirm New Password Card */}
+            {forgotStep === 'new-password' && (
+              <div className="space-y-4">
+                {/* New Password Field */}
+                <div>
+                  <label className="mb-1.5 block text-xs font-semibold text-[#071a3d] dark:text-[#ddd3d2]">
+                    New Password <span className="text-red-500">*</span>
+                  </label>
+                  <div className="relative">
+                    <Lock className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[#071a3d]/50 dark:text-[#ddd3d2]/50" />
+                    <input
+                      type={showNewPassword ? 'text' : 'password'}
+                      required
+                      value={newPassword}
+                      onChange={(e) => setNewPassword(e.target.value)}
+                      placeholder="••••••••"
+                      className={inputClassWithRightIcon}
+                      autoFocus
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowNewPassword(!showNewPassword)}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-[#071a3d]/50 hover:text-[#071a3d] dark:text-[#ddd3d2]/50 dark:hover:text-white"
+                      aria-label={showNewPassword ? 'Hide password' : 'Show password'}
+                    >
+                      {showNewPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                    </button>
+                  </div>
+                  <p className="mt-1 text-[11px] text-[#071a3d]/60 dark:text-[#ddd3d2]/60">
+                    Must be at least 6 characters long
+                  </p>
+                </div>
+
+                {/* Confirm New Password Field */}
+                <div>
+                  <label className="mb-1.5 block text-xs font-semibold text-[#071a3d] dark:text-[#ddd3d2]">
+                    Confirm New Password <span className="text-red-500">*</span>
+                  </label>
+                  <div className="relative">
+                    <Lock className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[#071a3d]/50 dark:text-[#ddd3d2]/50" />
+                    <input
+                      type={showConfirmNewPassword ? 'text' : 'password'}
+                      required
+                      value={confirmNewPassword}
+                      onChange={(e) => setConfirmNewPassword(e.target.value)}
+                      placeholder="••••••••"
+                      className={inputClassWithRightIcon}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowConfirmNewPassword(!showConfirmNewPassword)}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-[#071a3d]/50 hover:text-[#071a3d] dark:text-[#ddd3d2]/50 dark:hover:text-white"
+                      aria-label={showConfirmNewPassword ? 'Hide confirm password' : 'Show confirm password'}
+                    >
+                      {showConfirmNewPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                    </button>
+                  </div>
+                  {confirmNewPassword && (
+                    <p className={`mt-1 text-[11px] font-semibold ${
+                      newPassword === confirmNewPassword ? 'text-green-600 dark:text-green-400' : 'text-red-500'
+                    }`}>
+                      {newPassword === confirmNewPassword ? '✓ Passwords match' : 'Passwords do not match'}
+                    </p>
+                  )}
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleResetPassword}
+                  disabled={loading || !newPassword || newPassword !== confirmNewPassword}
+                  className="group relative mt-2 flex w-full items-center justify-center gap-2 rounded-xl bg-[#071a3d] text-white hover:bg-[#ffee8c] hover:text-[#071a3d] dark:bg-[#c78c06] dark:text-black dark:hover:bg-[#ffee8c] px-5 py-3 text-sm font-bold shadow-md transition-all disabled:opacity-50"
+                >
+                  {loading ? (
+                    <Loader2 className="size-4 animate-spin" />
+                  ) : (
+                    <>
+                      <span>Reset Password</span>
+                      <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" />
+                    </>
+                  )}
+                </button>
+              </div>
+            )}
+
+            {/* Step 4: Success State */}
+            {forgotStep === 'success' && (
+              <div className="py-3 text-center space-y-4">
+                <div className="mx-auto grid size-16 place-items-center rounded-full bg-[#ffee8c]/40 text-[#071a3d] dark:bg-[#c78c06]/20 dark:text-[#c78c06]">
+                  <CheckCircle2 className="size-9 text-green-600 dark:text-[#c78c06]" />
+                </div>
+                <div>
+                  <h3 className="text-base font-bold text-[#071a3d] dark:text-[#ddd3d2]">
+                    Password Updated Successfully!
+                  </h3>
+                  <p className="mt-1 text-xs text-[#071a3d]/70 dark:text-[#ddd3d2]/70 max-w-xs mx-auto">
+                    Your password has been securely updated. You can now log in using your new credentials.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEmail(forgotEmail)
+                    switchMode('login')
+                    setForgotStep('email')
+                  }}
+                  className="group relative flex w-full items-center justify-center gap-2 rounded-xl bg-[#071a3d] text-white hover:bg-[#ffee8c] hover:text-[#071a3d] dark:bg-[#c78c06] dark:text-black dark:hover:bg-[#ffee8c] px-5 py-3 text-sm font-bold shadow-md transition-all"
+                >
+                  <span>Proceed to Sign In</span>
+                  <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" />
+                </button>
+              </div>
+            )}
+          </>
+        )}
+
         {/* LOGIN MODE FIELDS */}
-{mode === 'login' && (
-  <>
-    {!otpStep ? (
-      <>
-        {/* Email Field */}
-        <div>
-          <label className="mb-1.5 block text-xs font-semibold text-[#071a3d] dark:text-[#ddd3d2]">
-            Email Address <span className="text-red-500">*</span>
-          </label>
+        {activeMode === 'login' && (
+          <div className="space-y-4">
+            {/* Email Field */}
+            <div>
+              <label className="mb-1.5 block text-xs font-semibold text-[#071a3d] dark:text-[#ddd3d2]">
+                Email Address <span className="text-red-500">*</span>
+              </label>
 
-          <div className="relative">
-            <Mail className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[#071a3d]/50 dark:text-[#ddd3d2]/50" />
+              <div className="relative">
+                <Mail className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[#071a3d]/50 dark:text-[#ddd3d2]/50" />
 
-            <input
-              type="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="e.g. name@company.com"
-              className={inputClass}
-            />
+                <input
+                  type="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="e.g. name@company.com"
+                  className={inputClass}
+                />
+              </div>
+            </div>
+
+            {/* Password Field */}
+            <div>
+              <div className="mb-1.5 flex items-center justify-between">
+                <label className="block text-xs font-semibold text-[#071a3d] dark:text-[#ddd3d2]">
+                  Password <span className="text-red-500">*</span>
+                </label>
+
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.preventDefault()
+                    switchMode('forgot-password')
+                  }}
+                  className="text-xs font-semibold text-[#071a3d] hover:underline dark:text-[#ddd3d2] cursor-pointer"
+                >
+                  Forgot password?
+                </button>
+              </div>
+
+              <div className="relative">
+                <Lock className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[#071a3d]/50 dark:text-[#ddd3d2]/50" />
+
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  required
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="••••••••"
+                  className={inputClassWithRightIcon}
+                />
+
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[#071a3d]/50 hover:text-[#071a3d] dark:text-[#ddd3d2]/50 dark:hover:text-[#ddd3d2]"
+                >
+                  {showPassword ? (
+                    <EyeOff className="size-4" />
+                  ) : (
+                    <Eye className="size-4" />
+                  )}
+                </button>
+              </div>
+            </div>
           </div>
-        </div>
+        )}
 
-        {/* Password Field */}
-        <div>
-          <div className="mb-1.5 flex items-center justify-between">
-            <label className="block text-xs font-semibold text-[#071a3d] dark:text-[#ddd3d2]">
-              Password <span className="text-red-500">*</span>
-            </label>
-
-            <a
-              href="#forgot-password"
-              onClick={(e) => {
-                e.preventDefault()
-                alert('Password reset instructions will be sent to your email.')
-              }}
-              className="text-xs font-semibold text-[#071a3d] hover:underline dark:text-[#ddd3d2]"
-            >
-              Forgot password?
-            </a>
-          </div>
-
-          <div className="relative">
-            <Lock className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[#071a3d]/50 dark:text-[#ddd3d2]/50" />
-
-            <input
-              type={showPassword ? 'text' : 'password'}
-              required
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="••••••••"
-              className={inputClassWithRightIcon}
-            />
-
-            <button
-              type="button"
-              onClick={() => setShowPassword(!showPassword)}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-[#071a3d]/50 hover:text-[#071a3d] dark:text-[#ddd3d2]/50 dark:hover:text-[#ddd3d2]"
-            >
-              {showPassword ? (
-                <EyeOff className="size-4" />
-              ) : (
-                <Eye className="size-4" />
-              )}
-            </button>
-          </div>
-        </div>
-      </>
-    ) : (
-      <>
-        {/* OTP Field */}
-        <div>
-          <label className="mb-1.5 block text-xs font-semibold text-[#071a3d] dark:text-[#ddd3d2]">
-            Enter OTP <span className="text-red-500">*</span>
-          </label>
-
-          <p className="mb-3 text-xs text-[#071a3d]/70 dark:text-[#ddd3d2]/70">
-            Enter the 6-digit OTP sent to{' '}
-            <span className="font-semibold">{loginEmail}</span>.
-          </p>
-
-          <input
-            type="text"
-            inputMode="numeric"
-            autoComplete="one-time-code"
-            maxLength={6}
-            required
-            value={otp}
-            onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))}
-            placeholder="Enter 6-digit OTP"
-            className={inputClass}
-          />
-        </div>
-      </>
-    )}
-  </>
-)}
-
-        {/* Submit Button */}
-        <button
-          type={mode === 'login' && otpStep ? 'button' : 'submit'}
-          onClick={mode === 'login' && otpStep ? handleVerifyOTP : undefined}
-          disabled={loading}
-          className="group relative mt-2 flex w-full items-center justify-center gap-2 rounded-xl bg-[#071a3d] text-white hover:bg-[#ffee8c] hover:text-[#071a3d] dark:bg-[#c78c06] dark:text-black dark:hover:bg-[#ffee8c] px-5 py-3 text-sm font-bold shadow-md transition-all disabled:opacity-50"
-        >
-          {loading ? (
-            <Loader2 className="size-4 animate-spin" />
-          ) : (
-            <>
-              <span>
-                {mode === 'signup'
-                  ? 'Create Account'
-                  : otpStep
-                  ? 'Verify OTP'
-                  : 'Sign In'}
-              </span>
-              <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" />
-            </>
-          )}
-        </button>
+        {/* Submit Button for signup / login */}
+        {activeMode !== 'forgot-password' && (
+          <button
+            type="submit"
+            disabled={loading}
+            className="group relative mt-2 flex w-full items-center justify-center gap-2 rounded-xl bg-[#071a3d] text-white hover:bg-[#ffee8c] hover:text-[#071a3d] dark:bg-[#c78c06] dark:text-black dark:hover:bg-[#ffee8c] px-5 py-3 text-sm font-bold shadow-md transition-all disabled:opacity-50"
+          >
+            {loading ? (
+              <Loader2 className="size-4 animate-spin" />
+            ) : (
+              <>
+                <span>
+                  {activeMode === 'signup' ? 'Create Account' : 'Sign In'}
+                </span>
+                <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" />
+              </>
+            )}
+          </button>
+        )}
       </form>
+
       {/* Switcher Text Link */}
       <div className="mt-5 text-center text-xs text-[#071a3d]/70 dark:text-[#ddd3d2]/80">
-        {mode === 'signup' ? (
+        {activeMode === 'forgot-password' ? (
+          <>
+            Remember your password?{' '}
+            <button
+              type="button"
+              onClick={() => switchMode('login')}
+              className="font-bold text-[#071a3d] underline hover:text-[#c78c06] dark:text-[#c78c06] dark:hover:text-[#ffee8c]"
+            >
+              Back to Sign In
+            </button>
+          </>
+        ) : activeMode === 'signup' ? (
           <>
             Already have an account?{' '}
             <button
               type="button"
-              onClick={() => (onSwitchMode ? onSwitchMode('login') : router.push('/login'))}
+              onClick={() => switchMode('login')}
               className="font-bold text-[#071a3d] underline hover:text-[#c78c06] dark:text-[#c78c06] dark:hover:text-[#ffee8c]"
             >
               Sign In
@@ -978,7 +1427,7 @@ export function AuthForm({
             Don't have an account yet?{' '}
             <button
               type="button"
-              onClick={() => (onSwitchMode ? onSwitchMode('signup') : router.push('/signup'))}
+              onClick={() => switchMode('signup')}
               className="font-bold text-[#071a3d] underline hover:text-[#c78c06] dark:text-[#c78c06] dark:hover:text-[#ffee8c]"
             >
               Sign Up

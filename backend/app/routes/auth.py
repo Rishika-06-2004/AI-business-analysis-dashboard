@@ -1,11 +1,30 @@
-from app.utils.email import send_otp_email
+from app.utils.email import send_password_reset_otp_email
 from fastapi import APIRouter, HTTPException
-from app.schemas.auth import SignupRequest, LoginRequest, OTPVerifyRequest
+from app.schemas.auth import (
+    SignupRequest,
+    LoginRequest,
+    ForgotPasswordRequest,
+    VerifyResetOTPRequest,
+    ResetPasswordRequest,
+)
 from app.connection import get_connection
 from app.utils.security import hash_password, verify_password, generate_otp
 from datetime import datetime, timedelta, timezone
 
 router = APIRouter()
+
+
+def ensure_organization_columns(cursor):
+    cursor.execute(
+        """
+        ALTER TABLE organizations ADD COLUMN IF NOT EXISTS industry VARCHAR(100);
+        ALTER TABLE organizations ADD COLUMN IF NOT EXISTS address TEXT;
+        ALTER TABLE organizations ADD COLUMN IF NOT EXISTS country VARCHAR(100);
+        ALTER TABLE organizations ADD COLUMN IF NOT EXISTS state VARCHAR(100);
+        ALTER TABLE organizations ADD COLUMN IF NOT EXISTS city VARCHAR(100);
+        ALTER TABLE organizations ADD COLUMN IF NOT EXISTS zip_code VARCHAR(30);
+        """
+    )
 
 
 @router.post("/signup")
@@ -15,6 +34,7 @@ def signup(data: SignupRequest):
 
     try:
         with connection.cursor() as cursor:
+            ensure_organization_columns(cursor)
 
             # 1. Create organization if the user selected "yes"
             organization_id = None
@@ -123,15 +143,19 @@ def login(data: LoginRequest):
 
     try:
         with connection.cursor() as cursor:
+            ensure_organization_columns(cursor)
 
-            # 1. Find user by email
+            # 1. Find user by email with organization info
             cursor.execute(
                 """
-                SELECT id, email, password_hash, first_name, last_name, role
-                FROM users
-                WHERE email = %s
+                SELECT u.id, u.email, u.password_hash, u.first_name, u.last_name, u.gender, u.country, u.role,
+                       o.name as organization_name, o.industry, o.address as org_address, o.country as org_country,
+                       o.state as org_state, o.city as org_city, o.zip_code as org_zip_code
+                FROM users u
+                LEFT JOIN organizations o ON u.organization_id = o.id
+                WHERE LOWER(u.email) = LOWER(%s)
                 """,
-                (data.email,)
+                (data.email.strip(),)
             )
 
             user = cursor.fetchone()
@@ -143,7 +167,23 @@ def login(data: LoginRequest):
                     detail="Invalid email or password."
                 )
 
-            user_id, email, password_hash, first_name, last_name, role = user
+            (
+                user_id,
+                email,
+                password_hash,
+                first_name,
+                last_name,
+                gender,
+                country,
+                role,
+                org_name,
+                industry,
+                org_address,
+                org_country,
+                org_state,
+                org_city,
+                org_zip_code,
+            ) = user
 
             # 3. Verify password
             if not verify_password(data.password, password_hash):
@@ -152,44 +192,35 @@ def login(data: LoginRequest):
                     detail="Invalid email or password."
                 )
 
-            # 4. Generate OTP
-            otp = generate_otp()
-
-            # 5. Hash OTP before storing it
-            otp_hashed = hash_password(otp)
-
-            # 6. Set OTP expiry to 5 minutes
-            expires_at = datetime.now(timezone.utc) + timedelta(minutes=5)
-
-            # 7. Delete previous OTPs for this user
+            # 4. Update last login timestamp
             cursor.execute(
                 """
-                DELETE FROM login_otps
-                WHERE user_id = %s
+                UPDATE users
+                SET last_login_at = NOW()
+                WHERE id = %s
                 """,
                 (user_id,)
             )
 
-            # 8. Store new OTP
-            cursor.execute(
-                """
-                INSERT INTO login_otps
-                (user_id, otp_hash, expires_at)
-                VALUES
-                (%s, %s, %s)
-                """,
-                (user_id, otp_hashed, expires_at)
-            )
-
         connection.commit()
 
-        # Send OTP to user's email
-        send_otp_email(email, otp)
-
         return {
-            "message": "OTP sent successfully to your email.",
+            "message": "Login successful!",
             "user_id": str(user_id),
-            "email": email
+            "email": email,
+            "first_name": first_name,
+            "last_name": last_name,
+            "gender": gender,
+            "country": country,
+            "role": role,
+            "in_organization": "yes" if org_name else "no",
+            "organization_name": org_name,
+            "industry": industry,
+            "org_address": org_address,
+            "org_country": org_country,
+            "org_state": org_state,
+            "org_city": org_city,
+            "org_zip_code": org_zip_code,
         }
 
     except HTTPException:
@@ -208,39 +239,131 @@ def login(data: LoginRequest):
         connection.close()
 
 
-@router.post("/verify-otp")
-def verify_otp(data: OTPVerifyRequest):
+def ensure_password_reset_table(cursor):
+    cursor.execute(
+        """
+        CREATE TABLE IF NOT EXISTS password_reset_otps (
+            id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+            user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            otp_hash TEXT NOT NULL,
+            expires_at TIMESTAMPTZ NOT NULL,
+            attempts INTEGER NOT NULL DEFAULT 0,
+            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        );
+        CREATE INDEX IF NOT EXISTS idx_password_reset_otps_user ON password_reset_otps(user_id);
+        """
+    )
 
+
+@router.post("/forgot-password")
+def forgot_password(data: ForgotPasswordRequest):
     connection = get_connection()
 
     try:
         with connection.cursor() as cursor:
+            ensure_password_reset_table(cursor)
 
-            # 1. Find the user
+            # 1. Find user by email
             cursor.execute(
                 """
-                SELECT id
+                SELECT id, email, first_name
                 FROM users
-                WHERE email = %s
+                WHERE LOWER(email) = LOWER(%s)
                 """,
-                (data.email,)
+                (data.email.strip(),)
             )
 
             user = cursor.fetchone()
 
             if not user:
                 raise HTTPException(
-                    status_code=401,
-                    detail="Invalid OTP."
+                    status_code=404,
+                    detail="No account found with this email address. Please check your email or sign up."
+                )
+
+            user_id, email, first_name = user
+
+            # 2. Generate 6-digit OTP
+            otp = generate_otp()
+            otp_hashed = hash_password(otp)
+            expires_at = datetime.now(timezone.utc) + timedelta(minutes=5)
+
+            # 3. Invalidate previous reset OTPs for this user
+            cursor.execute(
+                """
+                DELETE FROM password_reset_otps
+                WHERE user_id = %s
+                """,
+                (user_id,)
+            )
+
+            # 4. Save new reset OTP
+            cursor.execute(
+                """
+                INSERT INTO password_reset_otps
+                (user_id, otp_hash, expires_at)
+                VALUES
+                (%s, %s, %s)
+                """,
+                (user_id, otp_hashed, expires_at)
+            )
+
+        connection.commit()
+
+        # 5. Dispatch email
+        send_password_reset_otp_email(email, otp)
+
+        return {
+            "message": "Password reset OTP sent successfully to your email.",
+            "email": email
+        }
+
+    except HTTPException:
+        connection.rollback()
+        raise
+
+    except Exception as error:
+        connection.rollback()
+        raise HTTPException(
+            status_code=500,
+            detail=str(error)
+        )
+
+    finally:
+        connection.close()
+
+
+@router.post("/verify-reset-otp")
+def verify_reset_otp(data: VerifyResetOTPRequest):
+    connection = get_connection()
+
+    try:
+        with connection.cursor() as cursor:
+            ensure_password_reset_table(cursor)
+
+            cursor.execute(
+                """
+                SELECT id
+                FROM users
+                WHERE LOWER(email) = LOWER(%s)
+                """,
+                (data.email.strip(),)
+            )
+
+            user = cursor.fetchone()
+
+            if not user:
+                raise HTTPException(
+                    status_code=404,
+                    detail="User account not found."
                 )
 
             user_id = user[0]
 
-            # 2. Get the latest OTP
             cursor.execute(
                 """
                 SELECT id, otp_hash, expires_at, attempts
-                FROM login_otps
+                FROM password_reset_otps
                 WHERE user_id = %s
                 ORDER BY created_at DESC
                 LIMIT 1
@@ -253,68 +376,48 @@ def verify_otp(data: OTPVerifyRequest):
             if not otp_record:
                 raise HTTPException(
                     status_code=400,
-                    detail="OTP not found. Please request a new OTP."
+                    detail="No active password reset request found. Please request a new OTP."
                 )
 
             otp_id, otp_hash, expires_at, attempts = otp_record
 
-            # 3. Check expiry
+            if attempts >= 5:
+                raise HTTPException(
+                    status_code=400,
+                    detail="Too many incorrect attempts. Please request a new OTP code."
+                )
+
             if datetime.now(timezone.utc) > expires_at:
                 cursor.execute(
-                    "DELETE FROM login_otps WHERE id = %s",
+                    "DELETE FROM password_reset_otps WHERE id = %s",
                     (otp_id,)
                 )
                 connection.commit()
 
                 raise HTTPException(
                     status_code=400,
-                    detail="OTP has expired. Please request a new OTP."
+                    detail="The OTP has expired. Please request a new code."
                 )
 
-            # 4. Check OTP
-            if not verify_password(data.otp, otp_hash):
-
+            if not verify_password(data.otp.strip(), otp_hash):
                 cursor.execute(
                     """
-                    UPDATE login_otps
+                    UPDATE password_reset_otps
                     SET attempts = attempts + 1
                     WHERE id = %s
                     """,
                     (otp_id,)
                 )
-
                 connection.commit()
 
                 raise HTTPException(
-                    status_code=401,
-                    detail="Invalid OTP."
+                    status_code=400,
+                    detail="Invalid OTP code. Please check your email and try again."
                 )
 
-            # 5. OTP is correct → delete it
-            cursor.execute(
-                """
-                DELETE FROM login_otps
-                WHERE id = %s
-                """,
-                (otp_id,)
-            )
-
-            # 6. Update last login time
-            cursor.execute(
-                """
-                UPDATE users
-                SET last_login_at = NOW()
-                WHERE id = %s
-                """,
-                (user_id,)
-            )
-
-        connection.commit()
-
         return {
-            "message": "OTP verified successfully. Login successful!",
-            "user_id": str(user_id),
-            "email": data.email
+            "message": "OTP verified successfully.",
+            "email": data.email.strip()
         }
 
     except HTTPException:
@@ -322,7 +425,122 @@ def verify_otp(data: OTPVerifyRequest):
 
     except Exception as error:
         connection.rollback()
+        raise HTTPException(
+            status_code=500,
+            detail=str(error)
+        )
 
+    finally:
+        connection.close()
+
+
+@router.post("/reset-password")
+def reset_password(data: ResetPasswordRequest):
+    if len(data.new_password) < 6:
+        raise HTTPException(
+            status_code=400,
+            detail="Password must be at least 6 characters long."
+        )
+
+    connection = get_connection()
+
+    try:
+        with connection.cursor() as cursor:
+            ensure_password_reset_table(cursor)
+
+            cursor.execute(
+                """
+                SELECT id
+                FROM users
+                WHERE LOWER(email) = LOWER(%s)
+                """,
+                (data.email.strip(),)
+            )
+
+            user = cursor.fetchone()
+
+            if not user:
+                raise HTTPException(
+                    status_code=404,
+                    detail="User account not found."
+                )
+
+            user_id = user[0]
+
+            cursor.execute(
+                """
+                SELECT id, otp_hash, expires_at
+                FROM password_reset_otps
+                WHERE user_id = %s
+                ORDER BY created_at DESC
+                LIMIT 1
+                """,
+                (user_id,)
+            )
+
+            otp_record = cursor.fetchone()
+
+            if not otp_record:
+                raise HTTPException(
+                    status_code=400,
+                    detail="Reset session not found or expired. Please request a new OTP."
+                )
+
+            otp_id, otp_hash, expires_at = otp_record
+
+            if datetime.now(timezone.utc) > expires_at:
+                cursor.execute(
+                    "DELETE FROM password_reset_otps WHERE id = %s",
+                    (otp_id,)
+                )
+                connection.commit()
+
+                raise HTTPException(
+                    status_code=400,
+                    detail="The OTP has expired. Please request a new code."
+                )
+
+            if not verify_password(data.otp.strip(), otp_hash):
+                raise HTTPException(
+                    status_code=400,
+                    detail="Invalid verification code. Please start the reset process again."
+                )
+
+            # Hash new password
+            new_password_hashed = hash_password(data.new_password)
+
+            # Update user password
+            cursor.execute(
+                """
+                UPDATE users
+                SET password_hash = %s, updated_at = NOW()
+                WHERE id = %s
+                """,
+                (new_password_hashed, user_id)
+            )
+
+            # Delete OTP record
+            cursor.execute(
+                """
+                DELETE FROM password_reset_otps
+                WHERE user_id = %s
+                """,
+                (user_id,)
+            )
+
+        connection.commit()
+
+        return {
+            "message": "Password has been successfully reset! You can now sign in with your new password.",
+            "email": data.email.strip()
+        }
+
+    except HTTPException:
+        connection.rollback()
+        raise
+
+    except Exception as error:
+        connection.rollback()
         raise HTTPException(
             status_code=500,
             detail=str(error)

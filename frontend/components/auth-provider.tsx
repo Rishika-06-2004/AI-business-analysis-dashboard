@@ -39,10 +39,10 @@ interface SignUpData {
 interface AuthContextType {
   user: UserProfile | null
   authModalOpen: boolean
-  authModalTab: 'login' | 'signup'
-  openAuthModal: (tab?: 'login' | 'signup') => void
+  authModalTab: 'login' | 'signup' | 'forgot-password'
+  openAuthModal: (tab?: 'login' | 'signup' | 'forgot-password') => void
   closeAuthModal: () => void
-  setAuthModalTab: (tab: 'login' | 'signup') => void
+  setAuthModalTab: (tab: 'login' | 'signup' | 'forgot-password') => void
   login: (email: string, password: string) => Promise<{ success: boolean; error?: string }>
   signup: (data: SignUpData) => Promise<{ success: boolean; error?: string }>
   logout: () => void
@@ -56,7 +56,7 @@ const STORAGE_KEY = 'lumen_auth_user'
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<UserProfile | null>(null)
   const [authModalOpen, setAuthModalOpen] = useState(false)
-  const [authModalTab, setAuthModalTab] = useState<'login' | 'signup'>('login')
+  const [authModalTab, setAuthModalTab] = useState<'login' | 'signup' | 'forgot-password'>('login')
   const [isInitialized, setIsInitialized] = useState(false)
 
   useEffect(() => {
@@ -81,7 +81,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, [])
 
-  const openAuthModal = (tab: 'login' | 'signup' = 'login') => {
+  const openAuthModal = (tab: 'login' | 'signup' | 'forgot-password' = 'login') => {
     setAuthModalTab(tab)
     setAuthModalOpen(true)
   }
@@ -92,49 +92,52 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const capitalize = (str: string) => str ? str.trim().charAt(0).toUpperCase() + str.trim().slice(1) : ''
 
-  const login = async (email: string, _password: string) => {
-    // Demo authentication - accepts valid credentials
+  const login = async (email: string, password: string) => {
     if (!email || !email.includes('@')) {
       return { success: false, error: 'Please enter a valid email address.' }
     }
 
-    let fName = 'Rishika'
-    let lName = 'Bhowmick'
-
-    const emailPrefix = email.split('@')[0]
-    if (emailPrefix.toLowerCase().includes('rishika')) {
-      fName = 'Rishika'
-      lName = 'Bhowmick'
-    } else {
-      const parts = emailPrefix.split(/[._-]/)
-      if (parts.length > 1) {
-        fName = capitalize(parts[0])
-        lName = capitalize(parts[1])
-      } else {
-        fName = capitalize(parts[0])
-        lName = ''
-      }
-    }
-
-    const existing: UserProfile = user && user.email === email ? {
-      ...user,
-      firstName: capitalize(user.firstName || fName),
-      lastName: user.lastName === 'Member' ? lName : capitalize(user.lastName || lName),
-    } : {
-      firstName: fName,
-      lastName: lName,
-      email: email.trim(),
-      gender: 'Female',
-      country: 'India',
-    }
-
-    setUser(existing)
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(existing))
-    } catch {
-      // ignore
+      const response = await fetch(`${API_URL}/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: email.trim(), password }),
+      })
+
+      const data = await response.json()
+
+      if (!response.ok) {
+        return { success: false, error: data.detail || 'Invalid email or password.' }
+      }
+
+      const userProfile: UserProfile = {
+        firstName: data.first_name || data.email.split('@')[0].split(/[._-]/)[0],
+        lastName: data.last_name || data.email.split('@')[0].split(/[._-]/)[1] || '',
+        email: data.email,
+        gender: data.gender || 'Female',
+        country: data.country || 'India',
+        inOrganization: data.in_organization || 'no',
+        organizationName: data.organization_name,
+        industry: data.industry,
+        orgAddress: data.org_address,
+        orgCountry: data.org_country,
+        orgState: data.org_state,
+        orgCity: data.org_city,
+        orgZipCode: data.org_zip_code,
+      }
+
+      setUser(userProfile)
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(userProfile))
+      } catch {
+        // ignore
+      }
+
+      return { success: true }
+    } catch (err) {
+      console.error('Login error:', err)
+      return { success: false, error: 'Unable to connect to the backend.' }
     }
-    return { success: true }
   }
 
  

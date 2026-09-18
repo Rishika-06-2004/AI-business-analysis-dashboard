@@ -13,6 +13,12 @@ CREATE TABLE IF NOT EXISTS organizations (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     name VARCHAR(150) NOT NULL,
     slug VARCHAR(150) NOT NULL UNIQUE,
+    industry VARCHAR(100),
+    address TEXT,
+    country VARCHAR(100),
+    state VARCHAR(100),
+    city VARCHAR(100),
+    zip_code VARCHAR(30),
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
@@ -68,6 +74,25 @@ CREATE INDEX IF NOT EXISTS idx_login_otps_user
 
 CREATE INDEX IF NOT EXISTS idx_login_otps_expires
     ON login_otps(expires_at);
+
+-- =========================================================
+-- 1B. PASSWORD RESET OTPs
+-- =========================================================
+
+CREATE TABLE IF NOT EXISTS password_reset_otps (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    otp_hash TEXT NOT NULL,
+    expires_at TIMESTAMPTZ NOT NULL,
+    attempts INTEGER NOT NULL DEFAULT 0,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_password_reset_otps_user
+    ON password_reset_otps(user_id);
+
+CREATE INDEX IF NOT EXISTS idx_password_reset_otps_expires
+    ON password_reset_otps(expires_at);
 
 -- =========================================================
 -- 2. UPLOADED FILES
