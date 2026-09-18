@@ -32,7 +32,7 @@ export function Hero() {
             </h1>
 
             <p className="mt-6 max-w-[52ch] text-pretty text-[17px] leading-relaxed text-[#071a3d]/75 dark:text-[#ddd3d2]/85">
-              Drop a spreadsheet, a CSV export or a scanned PDF. Lumen reads the structure, cleans
+              Drop a spreadsheet, a CSV export or a scanned PDF. InsightFlow reads the structure, cleans
               the mess, finds what moved and writes the narrative your team can act on — in about
               forty seconds.
             </p>

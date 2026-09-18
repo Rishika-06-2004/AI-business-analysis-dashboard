@@ -94,7 +94,7 @@ export function SiteHeader() {
               <span className="absolute bottom-[9px] left-[9px] block h-[6px] w-[2px] bg-[#ffee8c] dark:bg-white" />
               <span className="absolute right-[9px] bottom-[9px] block h-[9px] w-[2px] bg-white/70 dark:bg-black" />
             </span>
-            <span className="font-serif text-[22px] leading-none text-[#071a3d] dark:text-[#ddd3d2] font-bold">Lumen</span>
+            <span className="font-serif text-[22px] leading-none text-[#071a3d] dark:text-[#ddd3d2] font-bold">InsightFlow</span>
           </a>
 
           <nav aria-label="Primary" className="hidden md:block">
@@ -227,7 +227,7 @@ export function SiteHeader() {
                     <span className="absolute bottom-[7px] left-[7px] block h-[5px] w-[2px] bg-[#ffee8c] dark:bg-white" />
                     <span className="absolute right-[7px] bottom-[7px] block h-[7px] w-[2px] bg-white/70 dark:bg-black" />
                   </span>
-                  <span className="font-serif text-lg font-bold text-[#071a3d] dark:text-[#ddd3d2]">Lumen</span>
+                  <span className="font-serif text-lg font-bold text-[#071a3d] dark:text-[#ddd3d2]">InsightFlow</span>
                 </a>
                 <button
                   type="button"

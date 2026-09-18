@@ -197,7 +197,7 @@ export function AuthForm({
       setLoading(false)
 
       if (res.success) {
-        setSuccessMsg('Account created successfully! Welcome to Lumen Intelligence.')
+        setSuccessMsg('Account created successfully! Welcome to InsightFlow Intelligence.')
         setTimeout(() => {
           if (onSuccess) onSuccess()
           closeAuthModal()
@@ -531,7 +531,7 @@ export function AuthForm({
         ) : (
           <>
             <div className="mx-auto mb-2.5 inline-flex items-center gap-2 rounded-full border border-[#071a3d]/20 bg-[#ffee8c]/40 px-3.5 py-1 text-xs font-bold text-[#071a3d] dark:border-[#c78c06]/40 dark:bg-[#c78c06]/20 dark:text-[#c78c06]">
-              <span>{activeMode === 'signup' ? 'Join Lumen Intelligence' : 'Welcome Back'}</span>
+              <span>{activeMode === 'signup' ? 'Join InsightFlow Intelligence' : 'Welcome Back'}</span>
             </div>
             <h2 className="font-serif text-2xl font-bold tracking-tight text-[#071a3d] sm:text-3xl dark:text-[#ddd3d2]">
               {activeMode === 'signup' ? 'Create your account' : 'Sign in to your account'}

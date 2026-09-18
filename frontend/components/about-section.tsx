@@ -5,7 +5,7 @@ const capabilities = [
   {
     icon: ScanLine,
     title: 'Reads the file, not the filename',
-    body: 'Merged cells, multi-tab workbooks, scanned invoices, footnotes. Lumen resolves the real table underneath before a single number is used.',
+    body: 'Merged cells, multi-tab workbooks, scanned invoices, footnotes. InsightFlow resolves the real table underneath before a single number is used.',
   },
   {
     icon: Wand2,
@@ -67,7 +67,7 @@ export function AboutSection() {
                     <span className="font-semibold text-[#071a3d] dark:text-[#c78c06] underline decoration-[#071a3d]/50 dark:decoration-[#c78c06] decoration-2 underline-offset-4">
                       two days
                     </span>{' '}
-                    it takes to make sense of it. Lumen closes that gap by treating a raw file the way a senior analyst would:{' '}
+                    it takes to make sense of it. InsightFlow closes that gap by treating a raw file the way a senior analyst would:{' '}
                     <span className="font-semibold text-[#071a3d] dark:text-[#c78c06]">verify, clean, compare, then explain</span>.
                   </p>
                 </div>

@@ -137,12 +137,12 @@ export function DashboardSection() {
                     >
                       <defs>
                         {/* Light Mode Rich Navy Blue Gradient Fill */}
-                        <linearGradient id="lumen-fill-light" x1="0" y1="0" x2="0" y2="1">
+                        <linearGradient id="insightflow-fill-light" x1="0" y1="0" x2="0" y2="1">
                           <stop offset="0%" stopColor="#071a3d" stopOpacity="0.65" />
                           <stop offset="100%" stopColor="#071a3d" stopOpacity="0.05" />
                         </linearGradient>
                         {/* Dark Mode Yellow/Gold Gradient Fill */}
-                        <linearGradient id="lumen-fill-dark" x1="0" y1="0" x2="0" y2="1">
+                        <linearGradient id="insightflow-fill-dark" x1="0" y1="0" x2="0" y2="1">
                           <stop offset="0%" stopColor="#ffee8c" stopOpacity="0.5" />
                           <stop offset="100%" stopColor="#ffee8c" stopOpacity="0" />
                         </linearGradient>
@@ -160,8 +160,8 @@ export function DashboardSection() {
                         />
                       ))}
                       {/* Fill torch: Vibrant Navy Blue in Light Mode, Gold/Yellow in Dark Mode */}
-                      <path d={`${path} L300,100 L0,100 Z`} fill="url(#lumen-fill-light)" className="dark:hidden" />
-                      <path d={`${path} L300,100 L0,100 Z`} fill="url(#lumen-fill-dark)" className="hidden dark:block" />
+                      <path d={`${path} L300,100 L0,100 Z`} fill="url(#insightflow-fill-light)" className="dark:hidden" />
+                      <path d={`${path} L300,100 L0,100 Z`} fill="url(#insightflow-fill-dark)" className="hidden dark:block" />
 
                       {/* Stroke Line: Deep Navy Blue in Light Mode, Gold in Dark Mode */}
                       <path

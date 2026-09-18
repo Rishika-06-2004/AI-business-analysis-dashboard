@@ -24,9 +24,9 @@ const geistMono = Geist_Mono({
 })
 
 export const metadata: Metadata = {
-  title: 'Lumen BI — Turn any file into a report',
+  title: 'InsightFlow — Turn any file into a report',
   description:
-    'Lumen is a business intelligence assistant. Drop in Excel, CSV or PDF files and get an instant analyst-grade report, plus live dashboards for premium teams.',
+    'InsightFlow is a business intelligence assistant. Drop in Excel, CSV or PDF files and get an instant analyst-grade report, plus live dashboards for premium teams.',
   generator: 'v0.app',
   keywords: [
     'business intelligence',
@@ -36,7 +36,7 @@ export const metadata: Metadata = {
     'PDF data extraction',
   ],
   openGraph: {
-    title: 'Lumen BI — Turn any file into a report',
+    title: 'InsightFlow — Turn any file into a report',
     description:
       'Drop in a spreadsheet or PDF and get an analyst-grade report in seconds. Live dashboards for premium teams.',
     type: 'website',

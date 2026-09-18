@@ -15,7 +15,7 @@ const steps = [
   {
     stepNumber: '01',
     title: 'Connect or drop',
-    body: 'Point Lumen at a file or a live source. Nothing is stored unless you ask.',
+    body: 'Point InsightFlow at a file or a live source. Nothing is stored unless you ask.',
     icon: UploadCloud,
     badgePathClass: 'fill-[#071a3d] dark:fill-[#c78c06]',
     badgeTextClass: 'fill-white dark:fill-black',

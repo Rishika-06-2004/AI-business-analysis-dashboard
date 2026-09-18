@@ -27,7 +27,7 @@ export function SiteFooter() {
                 <span className="absolute bottom-[9px] left-[9px] block h-[6px] w-[2px] bg-[#071a3d] dark:bg-white" />
                 <span className="absolute right-[9px] bottom-[9px] block h-[9px] w-[2px] bg-[#071a3d]/60 dark:bg-black" />
               </span>
-              <span className="font-serif text-[22px] leading-none font-bold text-[#071a3d] dark:text-[#ddd3d2]">Lumen</span>
+              <span className="font-serif text-[22px] leading-none font-bold text-[#071a3d] dark:text-[#ddd3d2]">InsightFlow</span>
             </div>
             <p className="mt-5 max-w-[34ch] text-[14px] leading-relaxed text-[#071a3d]/80 dark:text-[#ddd3d2]/80 font-medium">
               A business intelligence assistant for teams that would rather read the answer than
@@ -79,7 +79,7 @@ export function SiteFooter() {
 
         <div className="mt-16 flex flex-col gap-4 border-t border-[#071a3d]/20 dark:border-[#c78c06]/20 pt-7 sm:flex-row sm:items-center sm:justify-between">
           <p className="font-mono text-[11px] tracking-[0.14em] text-[#071a3d] dark:text-[#c78c06]/70 uppercase font-bold">
-            © 2026 Lumen Intelligence
+            © 2026 InsightFlow Intelligence
           </p>
           <ul className="flex gap-7 text-[13px] text-[#071a3d]/75 dark:text-[#ddd3d2]/70 font-medium">
             <li>

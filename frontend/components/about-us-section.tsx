@@ -19,7 +19,7 @@ export function AboutUsSection() {
               <span className="font-serif italic font-normal text-[#071a3d] dark:text-[#c78c06]"> hated the waiting</span>
             </h2>
             <p className="mt-6 max-w-[44ch] text-pretty leading-relaxed text-[#071a3d]/70 dark:text-[#ddd3d2]/80">
-              Lumen started as an internal tool at a company where every board deck cost three
+              InsightFlow started as an internal tool at a company where every board deck cost three
               analysts a weekend. We open-sourced the cleaning layer, kept the reasoning layer, and
               turned it into a product for teams who need the answer on Monday.
             </p>

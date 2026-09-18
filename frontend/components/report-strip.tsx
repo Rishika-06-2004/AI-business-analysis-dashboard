@@ -34,7 +34,7 @@ export function ReportStrip() {
         </ul>
       </div>
       <p className="sr-only">
-        Lumen processes Excel, CSV, TSV, JSON and PDF files from finance, HR, marketing and
+        InsightFlow processes Excel, CSV, TSV, JSON and PDF files from finance, HR, marketing and
         operations teams.
       </p>
     </div>

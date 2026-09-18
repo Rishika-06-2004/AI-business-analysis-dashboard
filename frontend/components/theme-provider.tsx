@@ -18,7 +18,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     setMounted(true)
-    const storedTheme = localStorage.getItem('lumen-theme') as Theme | null
+    const storedTheme = localStorage.getItem('insightflow-theme') as Theme | null
     if (storedTheme === 'dark' || storedTheme === 'light') {
       setThemeState(storedTheme)
       if (storedTheme === 'dark') {
@@ -35,7 +35,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
   const setTheme = (newTheme: Theme) => {
     setThemeState(newTheme)
-    localStorage.setItem('lumen-theme', newTheme)
+    localStorage.setItem('insightflow-theme', newTheme)
     if (newTheme === 'dark') {
       document.documentElement.classList.add('dark')
     } else {
