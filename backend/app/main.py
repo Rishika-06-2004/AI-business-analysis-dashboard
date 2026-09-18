@@ -10,6 +10,13 @@ load_dotenv()
 
 app = FastAPI()
 
+@app.get("/health")
+def health_check():
+    return {
+        "status": "healthy",
+        "service": "AI Business Analysis Dashboard"
+    }
+
 
 # Read frontend URLs from .env
 frontend_urls = os.getenv(

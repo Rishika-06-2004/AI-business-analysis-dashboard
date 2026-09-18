@@ -51,6 +51,25 @@ CREATE TABLE IF NOT EXISTS users (
 );
 
 -- =========================================================
+-- 1A. LOGIN OTPs
+-- =========================================================
+
+CREATE TABLE IF NOT EXISTS login_otps (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    otp_hash TEXT NOT NULL,
+    expires_at TIMESTAMPTZ NOT NULL,
+    attempts INTEGER NOT NULL DEFAULT 0,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_login_otps_user
+    ON login_otps(user_id);
+
+CREATE INDEX IF NOT EXISTS idx_login_otps_expires
+    ON login_otps(expires_at);
+
+-- =========================================================
 -- 2. UPLOADED FILES
 -- =========================================================
 
