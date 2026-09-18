@@ -1,15 +1,33 @@
+import os
+from dotenv import load_dotenv
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.routes.auth import router as auth_router
 
+
+load_dotenv()
+
 app = FastAPI()
+
+
+# Read frontend URLs from .env
+frontend_urls = os.getenv(
+    "FRONTEND_URLS",
+    "http://localhost:3000"
+)
+
+# Convert comma-separated string into a Python list
+allowed_origins = [
+    url.strip()
+    for url in frontend_urls.split(",")
+    if url.strip()
+]
+
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:3000",
-        "http://127.0.0.1:3000",
-    ],
+    allow_origins=allowed_origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
