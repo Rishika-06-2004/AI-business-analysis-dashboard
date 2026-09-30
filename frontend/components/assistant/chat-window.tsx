@@ -1,99 +1,104 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { Bot, FileCheck, Plus, Send, Sparkles, X } from "lucide-react";
+import { Bot, FileCheck, Loader2, Plus, Send, Sparkles, X } from "lucide-react";
 
+import { ApiError, askFileQuestion, uploadChatFile } from "@/lib/api";
 import { ChatMessage } from "./chat-message";
 import { SuggestedPrompts } from "./suggested-prompts";
 
 interface Message {
-    id: number;
+    id: string;
     role: "user" | "assistant";
     content: string;
+    attachmentName?: string;
 }
 
 export function ChatWindow() {
     const searchParams = useSearchParams();
     const [messages, setMessages] = useState<Message[]>([]);
-    const [input, setInput] = useState("");
+    const [input, setInput] = useState(() => searchParams.get("q") ?? "");
     const [attachedFile, setAttachedFile] = useState<File | null>(null);
+    const [fileId, setFileId] = useState<string | null>(null);
+    const [isUploading, setIsUploading] = useState(false);
+    const [isSending, setIsSending] = useState(false);
+    const [error, setError] = useState<string | null>(() => {
+        const fileName = searchParams.get("fileName");
+        return fileName
+            ? `"${fileName}" was selected on the dashboard but was not uploaded. Attach it here to ask questions about it.`
+            : null;
+    });
     const fileInputRef = useRef<HTMLInputElement>(null);
 
-    // Read redirect search query from full dashboard search bar
-    useEffect(() => {
-        const query = searchParams.get("q");
-        const fileName = searchParams.get("fileName");
+    async function handleFileChange(event: React.ChangeEvent<HTMLInputElement>) {
+        const file = event.currentTarget.files?.[0];
+        event.currentTarget.value = "";
+        if (!file) return;
 
-        if (query || fileName) {
-            const promptStr = fileName
-                ? `[Attached file: ${fileName}] ${query ?? ""}`.trim()
-                : query ?? "";
+        setAttachedFile(file);
+        setFileId(null);
+        setError(null);
+        setIsUploading(true);
 
-            const initialUserMsg: Message = {
-                id: Date.now(),
-                role: "user",
-                content: promptStr,
-            };
-
-            const initialAiMsg: Message = {
-                id: Date.now() + 1,
-                role: "assistant",
-                content: `Analyzing your query: "${promptStr}". Here are the latest insights and metrics for your request.`,
-            };
-
-            setMessages([initialUserMsg, initialAiMsg]);
+        try {
+            const result = await uploadChatFile(file);
+            setFileId(result.file_id);
+        } catch (uploadError) {
+            setAttachedFile(null);
+            setError(
+                uploadError instanceof ApiError
+                    ? `Upload failed: ${uploadError.message}`
+                    : "We couldn't upload that file. Check your connection and try again."
+            );
+        } finally {
+            setIsUploading(false);
         }
-    }, [searchParams]);
+    }
 
-    function handleSend(messageText?: string) {
+    async function handleSend(messageText?: string) {
         const text = (messageText ?? input).trim();
 
-        if (!text && !attachedFile) {
+        if (!text || !fileId || isUploading || isSending) {
             return;
         }
 
-        const contentStr = attachedFile
-            ? `[Attached file: ${attachedFile.name}] ${text}`
-            : text;
-
         const userMessage: Message = {
-            id: Date.now(),
+            id: crypto.randomUUID(),
             role: "user",
-            content: contentStr,
+            content: text,
+            attachmentName: attachedFile?.name,
         };
 
-        setMessages((previousMessages) => [
-            ...previousMessages,
-            userMessage,
-        ]);
-
+        setMessages((previousMessages) => [...previousMessages, userMessage]);
         setInput("");
-        setAttachedFile(null);
-        if (fileInputRef.current) fileInputRef.current.value = "";
+        setError(null);
+        setIsSending(true);
 
-        // Temporary mock AI response
-        setTimeout(() => {
+        try {
+            const result = await askFileQuestion(fileId, text);
             const assistantMessage: Message = {
-                id: Date.now() + 1,
+                id: crypto.randomUUID(),
                 role: "assistant",
-                content: attachedFile
-                    ? `I have received and analyzed "${attachedFile.name}". Here is the business summary for your data.`
-                    : "This is a temporary AI response. Later, this message will come from your FastAPI AI backend.",
+                content: result.answer,
             };
-
-            setMessages((previousMessages) => [
-                ...previousMessages,
-                assistantMessage,
-            ]);
-        }, 700);
+            setMessages((previousMessages) => [...previousMessages, assistantMessage]);
+        } catch (requestError) {
+            setError(
+                requestError instanceof ApiError
+                    ? `We couldn't get an answer: ${requestError.message}`
+                    : "We couldn't get an answer. Check your connection and try again."
+            );
+        } finally {
+            setIsSending(false);
+        }
     }
 
     function handleSubmit(
         event: React.FormEvent<HTMLFormElement>
     ) {
         event.preventDefault();
-        handleSend();
+        void handleSend();
     }
 
     function handlePromptSelect(prompt: string) {
@@ -115,10 +120,10 @@ export function ChatWindow() {
                     </h2>
 
                     <div className="flex items-center gap-1.5">
-                        <span className="h-2 w-2 rounded-full bg-green-500" />
+                        <span className={`h-2 w-2 rounded-full ${isUploading || isSending ? "animate-pulse bg-amber-500" : fileId ? "bg-green-500" : "bg-muted-foreground/50"}`} />
 
                         <span className="text-xs text-muted-foreground">
-                            Ready to help
+                            {isUploading ? "Uploading file..." : isSending ? "Preparing answer..." : fileId ? "File ready" : "Attach a file to begin"}
                         </span>
                     </div>
                 </div>
@@ -142,9 +147,7 @@ export function ChatWindow() {
                             </h3>
 
                             <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                                Ask me about your sales, revenue,
-                                customers, business trends, or overall
-                                business performance.
+                                Ask questions about the contents of your uploaded PDF, CSV, or Excel file.
                             </p>
 
                             <SuggestedPrompts
@@ -164,8 +167,16 @@ export function ChatWindow() {
                                 key={message.id}
                                 role={message.role}
                                 content={message.content}
+                                attachmentName={message.attachmentName}
                             />
                         ))}
+
+                        {isSending && (
+                            <div className="flex items-center gap-2 text-sm text-muted-foreground" role="status">
+                                <Loader2 className="h-4 w-4 animate-spin" />
+                                <span>Reading your file...</span>
+                            </div>
+                        )}
 
                     </div>
                 )}
@@ -178,15 +189,19 @@ export function ChatWindow() {
                 {/* Attached File Chip Indicator */}
                 {attachedFile && (
                     <div className="mb-2 inline-flex items-center gap-2 rounded-lg bg-primary/10 px-3 py-1.5 text-xs font-medium text-primary">
-                        <FileCheck className="h-4 w-4" />
+                        {isUploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileCheck className="h-4 w-4" />}
                         <span className="max-w-[200px] truncate">{attachedFile.name}</span>
                         <button
                             type="button"
                             onClick={() => {
                                 setAttachedFile(null);
+                                setFileId(null);
+                                setError(null);
                                 if (fileInputRef.current) fileInputRef.current.value = "";
                             }}
-                            className="hover:opacity-75"
+                            disabled={isUploading || isSending}
+                            className="hover:opacity-75 disabled:cursor-not-allowed disabled:opacity-50"
+                            aria-label="Remove uploaded file"
                         >
                             <X className="h-3.5 w-3.5" />
                         </button>
@@ -200,20 +215,17 @@ export function ChatWindow() {
                     <input
                         ref={fileInputRef}
                         type="file"
-                        onChange={(e) => {
-                            if (e.target.files && e.target.files[0]) {
-                                setAttachedFile(e.target.files[0]);
-                            }
-                        }}
+                        onChange={handleFileChange}
                         className="hidden"
-                        accept=".xlsx,.xls,.csv,.tsv,.json,.pdf,.docx"
+                        accept=".pdf,.csv,.xlsx,.xls,application/pdf,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel"
                     />
 
                     {/* Plus File Attach Button */}
                     <button
                         type="button"
                         onClick={() => fileInputRef.current?.click()}
-                        title="Browse & attach file"
+                        title="Upload a PDF, CSV, or Excel file"
+                        disabled={isUploading || isSending}
                         className="flex h-8 w-8 items-center justify-center rounded-lg border border-input bg-muted/50 text-muted-foreground transition hover:bg-muted hover:text-foreground"
                     >
                         <Plus className="h-4 w-4" />
@@ -225,16 +237,16 @@ export function ChatWindow() {
                         onChange={(event) =>
                             setInput(event.target.value)
                         }
-                        placeholder={attachedFile ? `Attached: ${attachedFile.name} — Ask anything...` : "Ask about your business..."}
+                        placeholder={attachedFile ? `Attached: ${attachedFile.name} — Ask anything...` : "Upload a file to ask about it..."}
                         className="flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
                     />
 
                     <button
                         type="submit"
-                        disabled={!input.trim() && !attachedFile}
+                        disabled={!input.trim() || !fileId || isUploading || isSending}
                         className="flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
                     >
-                        <Send className="h-4 w-4" />
+                        {isSending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
 
                         <span className="hidden sm:inline">
                             Send
@@ -243,9 +255,7 @@ export function ChatWindow() {
 
                 </form>
 
-                <p className="mt-2 text-center text-xs text-muted-foreground">
-                    AI responses are currently simulated.
-                </p>
+                {error && <p className="mt-2 text-center text-xs text-destructive" role="alert">{error}</p>}
 
             </div>
 

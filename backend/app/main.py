@@ -4,6 +4,8 @@ from dotenv import load_dotenv
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.routes.auth import router as auth_router
+from app.routes.chat import router as chat_router
+from app.routes.uploads import router as uploads_router
 
 
 load_dotenv()
@@ -50,4 +52,15 @@ app.include_router(
     auth_router,
     prefix="/auth",
     tags=["Authentication"]
+)
+
+app.include_router(
+    uploads_router,
+    prefix="/files",
+    tags=["Files"]
+)
+
+app.include_router(
+    chat_router,
+    tags=["Chat"]
 )

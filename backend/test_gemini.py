@@ -11,7 +11,7 @@ client = genai.Client(
 
 try:
     response = client.models.generate_content(
-        model="gemini-3.8-flash",
+        model="gemini-3-flash-preview",
         contents="Explain business analysis in simple words."
     )
     print(response.text)
