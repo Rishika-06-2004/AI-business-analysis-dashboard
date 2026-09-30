@@ -9,6 +9,7 @@ authors = [
 requires-python = ">=3.14"
 dependencies = [
     "fastapi>=0.141.1",
+    "google-genai>=2.25.0",
     "jellyfish>=1.2.1",
     "lib50>=3.2.3",
     "matplotlib>=3.11.2",
