@@ -244,6 +244,8 @@ export function AuthForm({
         setSuccessMsg('Login successful! Welcome back.')
 
         setAuthenticatedUser({
+          userId: data.user_id,
+          organizationId: data.organization_id ?? null,
           firstName: data.first_name || data.email.split('@')[0].split(/[._-]/)[0],
           lastName: data.last_name || data.email.split('@')[0].split(/[._-]/)[1] || '',
           email: data.email,

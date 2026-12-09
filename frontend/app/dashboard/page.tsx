@@ -1,6 +1,7 @@
 'use client'
 
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { ApiError, getDashboardData } from '@/lib/api'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { ThemeToggle } from '@/components/theme-toggle'
@@ -107,8 +108,150 @@ export default function FullDashboardPage() {
     }, 600)
   }
 
+  const [dashboardData, setDashboardData] = useState<Awaited<ReturnType<typeof getDashboardData>> | null>(null)
+  const [dashboardLoading, setDashboardLoading] = useState(false)
+  const [dashboardError, setDashboardError] = useState<string | null>(null)
+  const uploadedFilename = dashboardData?.dashboard.filename
+
+  useEffect(() => {
+  const fileId = sessionStorage.getItem("dashboard_file_id")
+
+  if (!fileId) return
+
+  let isMounted = true
+
+  const loadDashboard = async () => {
+    setDashboardLoading(true)
+    setDashboardError(null)
+
+    try {
+      const response = await getDashboardData(fileId)
+
+      if (isMounted) {
+  setDashboardData(response)
+  setSalesOverviewData(response.dashboard.sales_overview ?? [])
+  setTopProducts(
+  (response.dashboard.top_products ?? []).map((item: {
+    id: string
+    name: string
+    code: string
+    product_line: string
+    sales: number
+    quantity: number
+  }) => ({
+    id: item.id,
+    name: item.name,
+    code: item.code,
+    product_line: item.product_line,
+    sales: item.sales,
+    quantity: item.quantity,
+  }))
+)
+
+setAllProducts(
+  (response.dashboard.all_products ?? []).map((item: {
+    id: string
+    name: string
+    code: string
+    product_line: string
+    sales: number
+    quantity: number
+  }) => ({
+    id: item.id,
+    name: item.name,
+    code: item.code,
+    product_line: item.product_line,
+    sales: item.sales,
+    quantity: item.quantity,
+  }))
+)
+
+
+setRecentOrders(
+  (response.dashboard.recent_orders ?? []).map((item: {
+    id: string
+    customer: string
+    date: string
+    amount: number
+    status: string
+  }) => ({
+    id: item.id,
+    customer: item.customer,
+    date: item.date,
+    amount: item.amount.toFixed(2),
+    status: item.status,
+  }))
+)
+
+setAllOrders(
+  (response.dashboard.all_orders ?? []).map((item: {
+    id: string
+    customer: string
+    date: string
+    amount: number
+    status: string
+  }) => ({
+    id: item.id,
+    customer: item.customer,
+    date: item.date,
+    amount: item.amount.toFixed(2),
+    status: item.status,
+  }))
+)
+  setSalesByRegion(
+  (response.dashboard.sales_by_region ?? []).map((item: {
+    region: string
+    amount: number
+  }) => ({
+    region: item.region,
+    amount: item.amount.toLocaleString("en-IN", {
+      maximumFractionDigits: 2,
+    }),
+    growth: "",
+    up: true,
+  }))
+)
+
+  const backendKpis = response.dashboard.kpis as {
+    totalSales?: { value: string; change: string; up: boolean } | null
+    orders?: { value: string; change: string; up: boolean } | null
+    customers?: { value: string; change: string; up: boolean } | null
+    avgOrderValue?: { value: string; change: string; up: boolean } | null
+    conversionRate?: { value: string; change: string; up: boolean } | null
+  }
+
+  setKpis({
+    totalSales: backendKpis.totalSales ?? null,
+    orders: backendKpis.orders ?? null,
+    customers: backendKpis.customers ?? null,
+    avgOrderValue: backendKpis.avgOrderValue ?? null,
+    conversionRate: backendKpis.conversionRate ?? null,
+  })
+}
+    } catch (error) {
+      if (isMounted) {
+        setDashboardError(
+          error instanceof Error
+            ? error.message
+            : "Failed to load dashboard data."
+        )
+      }
+    } finally {
+      if (isMounted) {
+        setDashboardLoading(false)
+      }
+    }
+  }
+
+  loadDashboard()
+
+  return () => {
+    isMounted = false
+  }
+}, [])
+
   // Backend Ready Empty Data States
-  const [kpis] = useState<{
+  const [kpis, setKpis] = useState<{
     totalSales: { value: string; change: string; up: boolean } | null
     orders: { value: string; change: string; up: boolean } | null
     customers: { value: string; change: string; up: boolean } | null
@@ -122,11 +265,90 @@ export default function FullDashboardPage() {
     conversionRate: null,
   })
 
-  const [salesOverviewData] = useState<Array<{ label: string; value: number }>>([])
+  const [salesOverviewData, setSalesOverviewData] = useState<
+    Array<{ label: string; value: number }>
+  >([])
   const [salesByChannel] = useState<Array<{ channel: string; amount: string; pct: string; color: string }>>([])
-  const [salesByRegion] = useState<Array<{ region: string; amount: string; growth: string; up: boolean }>>([])
-  const [topProducts] = useState<Array<{ id: string; name: string; sales: string; quantity: number; growth: string; up: boolean }>>([])
-  const [recentOrders] = useState<Array<{ id: string; customer: string; date: string; amount: string; status: 'Completed' | 'Processing' | 'Cancelled' }>>([])
+  const [salesByRegion, setSalesByRegion] = useState<
+  Array<{ region: string; amount: string; growth: string; up: boolean }>
+  >([])
+  const [topProducts, setTopProducts] = useState<Array<{
+  id: string
+  name: string
+  code: string
+  product_line: string
+  sales: number
+  quantity: number
+  }>>([])
+
+  const [allProducts, setAllProducts] = useState<Array<{
+  id: string
+  name: string
+  code: string
+  product_line: string
+  sales: number
+  quantity: number
+  }>>([])
+
+  const [recentOrders, setRecentOrders] = useState<Array<{
+  id: string;
+  customer: string;
+  date: string;
+  amount: string;
+  status: string;
+  }>>([])
+
+  const [allOrders, setAllOrders] = useState<Array<{
+  id: string;
+  customer: string;
+  date: string;
+  amount: string;
+  status: string;
+  }>>([]);
+
+  const [orderSort, setOrderSort] = useState<'date' | 'amount'>('date');
+  const [orderSearch, setOrderSearch] = useState('');
+  const [productSort, setProductSort] = useState<'sales' | 'quantity'>('sales');
+  const sortedProducts = [...allProducts].sort((a, b) => {
+  if (productSort === 'quantity') {
+    return b.quantity - a.quantity;
+  }
+
+  return b.sales - a.sales;
+  });
+  const sortedOrders = [...allOrders].sort((a, b) => {
+  if (orderSort === 'amount') {
+    return Number(b.amount) - Number(a.amount);
+  }
+
+  const dateA = new Date(a.date).getTime();
+  const dateB = new Date(b.date).getTime();
+
+  return dateB - dateA;
+  });
+
+  const filteredOrders = sortedOrders.filter((order) => {
+  const search = orderSearch.trim().toLowerCase();
+
+  const normalizeStatus = (value: string) =>
+    value.toLowerCase().replace(/[\s_-]+/g, '');
+
+  const normalizedSearch = normalizeStatus(search);
+  const normalizedStatus = normalizeStatus(order.status);
+
+  const statusMatches =
+    normalizedStatus.includes(normalizedSearch) ||
+    (normalizedSearch === 'cancelld' &&
+      normalizedStatus.includes('cancelled'));
+
+  return (
+    order.id.toLowerCase().includes(search) ||
+    order.customer.toLowerCase().includes(search) ||
+    order.date.toLowerCase().includes(search) ||
+    order.amount.toLowerCase().includes(search) ||
+    statusMatches
+  );
+});
   const [salesTarget] = useState<{ percentage: number; current: string; target: string; timeframe: string; remaining: string; daysLeft: number } | null>(null)
 
   const sidebarNavItems = [
@@ -137,7 +359,7 @@ export default function FullDashboardPage() {
     { name: 'Customers', icon: Users },
     { name: 'Products', icon: Package },
     { name: 'Reports', icon: FileText },
-    { name: 'Calendar', icon: CalendarIcon },
+    { name: 'Orders', icon: ShoppingBag },
     { name: 'Settings', icon: Settings },
   ]
 
@@ -386,6 +608,23 @@ export default function FullDashboardPage() {
             <p className="text-xs sm:text-sm text-[#071a3d]/70 dark:text-[#ddd3d2]/70 mt-1 font-medium">
               {user ? `Welcome back, ${user.firstName}! Here's your ${activeNav.toLowerCase()} overview.` : `Welcome! Sign in to connect your analytics data.`}
             </p>
+            {uploadedFilename && (
+              <p className="text-xs text-green-600 dark:text-green-400 mt-2">
+                Uploaded file: {uploadedFilename}
+              </p>
+          )}
+
+          {dashboardLoading && (
+            <p className="text-xs text-blue-600 mt-2">
+              Loading dashboard data...
+            </p>
+          )}
+
+          {dashboardError && (
+            <p className="text-xs text-red-600 mt-2">
+              {dashboardError}
+            </p>
+      )}
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
@@ -645,16 +884,131 @@ export default function FullDashboardPage() {
                     <option value="This Year">This Year</option>
                   </select>
                 </div>
-                <div className="relative flex-1 flex flex-col items-center justify-center border border-dashed border-[#071a3d]/20 dark:border-[#c78c06]/30 rounded-xl p-3 bg-[#fdf7d3]/40 dark:bg-[#121c2b]/50 min-h-[140px]">
-                  <div className="flex flex-col items-center text-center space-y-1.5">
-                    <div className="size-8 rounded-full bg-[#071a3d]/10 dark:bg-[#c78c06]/20 flex items-center justify-center text-[#071a3d] dark:text-[#c78c06]">
-                      <TrendingUp className="size-4" />
-                    </div>
-                    <p className="text-xs font-bold text-[#071a3d] dark:text-[#ddd3d2]">Sales Overview Data Stream Empty</p>
-                    <p className="text-[11px] text-[#071a3d]/60 dark:text-[#ddd3d2]/60 max-w-[240px]">
-                      Waiting for live backend connection. Chart renders automatically upon data fetch.
-                    </p>
-                  </div>
+                <div className="relative flex-1 border border-[#071a3d]/10 dark:border-[#c78c06]/30 rounded-xl p-3 bg-[#fdf7d3]/40 dark:bg-[#121c2b]/50 min-h-[140px] flex flex-col justify-center">
+
+                  {salesOverviewData.length > 0 ? (
+                    (() => {
+                      const now = new Date(
+  Math.max(...salesOverviewData.map(item => new Date(item.label).getTime()))
+)
+
+                      const chartData = salesOverviewData.filter((item) => {
+                      const itemDate = new Date(item.label)
+
+                      if (Number.isNaN(itemDate.getTime())) return false
+
+                      if (salesTimeframe === 'This Week') {
+                        const startOfWeek = new Date(now)
+                        startOfWeek.setDate(now.getDate() - now.getDay())
+                        startOfWeek.setHours(0, 0, 0, 0)
+
+                        return itemDate >= startOfWeek && itemDate <= now
+                  }
+
+                  if (salesTimeframe === 'This Month') {
+                    return (
+                      itemDate.getMonth() === now.getMonth() &&
+                      itemDate.getFullYear() === now.getFullYear()
+                    ) 
+                  } 
+
+                  if (salesTimeframe === 'This Year') {
+                    return itemDate.getFullYear() === now.getFullYear()
+                  }   
+
+                  return true
+                })
+                    if (chartData.length === 0) {
+  return (
+    <div className="text-center py-8">
+      <p className="text-xs font-bold text-[#071a3d] dark:text-white">
+        No Sales Data Available
+      </p>
+      <p className="text-[11px] text-gray-500 mt-1">
+        No records found for {salesTimeframe.toLowerCase()}.
+      </p>
+    </div>
+  )
+}
+                      const values = chartData.map(item => item.value)
+                      const minValue = Math.min(...values)
+                      const maxValue = Math.max(...values)
+                      const range = maxValue - minValue || 1
+
+                      const points = chartData.map((item, index) => {
+                      const x = chartData.length === 1
+                      ? 300
+                      : (index / (chartData.length - 1)) * 560 + 20
+
+                      const y = 145 - ((item.value - minValue) / range) * 120
+
+                      return `${x},${y}`
+                    }).join(' ')
+
+                  return (
+                  <>
+                <div className="flex justify-between items-center mb-2">
+                  <span className="text-[10px] text-[#071a3d]/60 dark:text-[#ddd3d2]/60">
+                    Last 30 records
+                  </span>
+                  <span className="text-xs font-bold text-[#071a3d] dark:text-white">
+                    ₹{maxValue.toLocaleString('en-IN')}
+                  </span>
+                </div>
+
+                <svg
+                  viewBox="0 0 600 170"
+                  className="w-full h-32 overflow-visible"
+                  preserveAspectRatio="none"
+                >
+                <polyline
+                  points={points}
+                  fill="none"
+                  stroke="#c78c06"
+                  strokeWidth="3"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+
+                {chartData.map((item, index) => {
+                  const x = chartData.length === 1
+                  ? 300
+                  : (index / (chartData.length - 1)) * 560 + 20
+
+                  const y = 145 - ((item.value - minValue) / range) * 120
+
+                return (
+                  <circle
+                    key={`${item.label}-${index}`}
+                    cx={x}
+                    cy={y}
+                    r="3"
+                    fill="#c78c06"
+                  />
+                )
+              })}
+            </svg>
+
+              <div className="flex justify-between text-[9px] text-[#071a3d]/60 dark:text-[#ddd3d2]/60 mt-1">
+                <span>{chartData[0].label}</span>
+                <span>{chartData[chartData.length - 1].label}</span>
+              </div>
+            </>
+          )
+        })()
+      ) : (
+        <div className="text-center">
+          <p className="text-xs font-bold text-[#071a3d] dark:text-[#ddd3d2]">
+            No Sales Data Available
+          </p>
+          <p className="text-[11px] text-[#071a3d]/60 dark:text-[#ddd3d2]/60 mt-1">
+            Upload a sales file to view your revenue trend.
+          </p>
+        </div>
+      )}
+
+    
+                  
                 </div>
               </div>
 
@@ -683,11 +1037,43 @@ export default function FullDashboardPage() {
                   <h3 className="text-sm font-bold text-[#071a3d] dark:text-white">Sales by Region</h3>
                   <Globe className="size-4 text-[#071a3d]/60 dark:text-[#c78c06]" />
                 </div>
-                <div className="relative flex-1 flex items-center justify-center my-1 bg-[#fdf7d3]/40 dark:bg-[#121c2b]/40 rounded-xl p-2 border border-[#071a3d]/10 dark:border-[#c78c06]/20">
-                  <span className="text-xs font-semibold text-[#071a3d]/50 dark:text-[#ddd3d2]/50 font-mono">
-                    No Regional Data Stream
-                  </span>
-                </div>
+                <div className="relative flex-1 flex flex-col justify-center gap-3 my-1 bg-[#fdf7d3]/40 dark:bg-[#121c2b]/40 rounded-xl p-3 border border-[#071a3d]/10 dark:border-[#c78c06]/20">
+  {salesByRegion.length > 0 ? (
+    salesByRegion.map((item) => (
+      <div key={item.region} className="space-y-1">
+        <div className="flex items-center justify-between text-xs">
+          <span className="font-semibold text-[#071a3d] dark:text-white">
+            {item.region}
+          </span>
+          <span className="font-mono text-[#071a3d]/70 dark:text-[#ddd3d2]/70">
+            ₹{item.amount}
+          </span>
+        </div>
+
+        <div className="h-2 w-full rounded-full bg-[#071a3d]/10 dark:bg-white/10 overflow-hidden">
+          <div
+            className="h-full rounded-full bg-[#c78c06] transition-all duration-500"
+            style={{
+              width: `${
+                (Number(item.amount.replace(/,/g, "")) /
+                  Math.max(
+                    ...salesByRegion.map((region) =>
+                      Number(region.amount.replace(/,/g, ""))
+                    )
+                  )) *
+                100
+              }%`,
+            }}
+          />
+        </div>
+      </div>
+    ))
+  ) : (
+    <span className="text-xs font-semibold text-[#071a3d]/50 dark:text-[#ddd3d2]/50 font-mono text-center">
+      No Regional Data Stream
+    </span>
+  )}
+</div>
                 <p className="text-[11px] text-center text-[#071a3d]/50 dark:text-[#ddd3d2]/50 font-mono border-t border-[#071a3d]/10 dark:border-[#c78c06]/20 pt-2">
                   Waiting for regional metrics...
                 </p>
@@ -703,19 +1089,52 @@ export default function FullDashboardPage() {
                     <Package className="size-4 text-[#071a3d]/60 dark:text-[#c78c06]" />
                   </div>
                   <div className="grid grid-cols-12 text-[11px] font-bold text-[#071a3d]/60 dark:text-[#ddd3d2]/60 border-b border-[#071a3d]/10 dark:border-[#c78c06]/20 pb-2 mb-2">
-                    <span className="col-span-5">Product</span>
+                    <span className="col-span-6">Product</span>
                     <span className="col-span-3 text-right">Sales</span>
-                    <span className="col-span-2 text-right">Qty</span>
-                    <span className="col-span-2 text-right">Growth</span>
+                    <span className="col-span-3 text-right">Qty</span>
                   </div>
-                  <div className="py-6 text-center">
-                    <p className="text-xs font-semibold text-[#071a3d]/50 dark:text-[#ddd3d2]/50 font-mono">No products available</p>
-                    <p className="text-[10px] text-[#071a3d]/40 dark:text-[#ddd3d2]/40 mt-1">Data table ready for API payload</p>
-                  </div>
+                  {topProducts.length > 0 ? (
+  <div className="space-y-3">
+    {topProducts.map((product) => (
+      <div
+        key={product.id}
+        className="grid grid-cols-12 items-center gap-1"
+      >
+        <div className="col-span-6 min-w-0">
+          <p className="text-xs font-bold text-[#071a3d] dark:text-white truncate">
+            {product.code}
+          </p>
+          <p className="text-[10px] text-[#071a3d]/50 dark:text-[#ddd3d2]/50 truncate">
+            {product.product_line}
+          </p>
+        </div>
+
+        <span className="col-span-3 text-right text-[11px] font-semibold text-[#071a3d] dark:text-[#ddd3d2]">
+          ₹{product.sales.toLocaleString("en-IN", {
+            maximumFractionDigits: 2,
+          })}
+        </span>
+
+        <span className="col-span-3 text-right text-[11px] font-semibold text-[#071a3d] dark:text-[#ddd3d2]">
+          {product.quantity.toLocaleString("en-IN")}
+        </span>
+      </div>
+    ))}
+  </div>
+) : (
+  <div className="py-6 text-center">
+    <p className="text-xs font-semibold text-[#071a3d]/50 dark:text-[#ddd3d2]/50 font-mono">
+      No products available
+    </p>
+    <p className="text-[10px] text-[#071a3d]/40 dark:text-[#ddd3d2]/40 mt-1">
+      Upload a file to view top products
+    </p>
+  </div>
+)}
                 </div>
                 <button
                   type="button"
-                  onClick={() => alert('View All Products clicked...')}
+                  onClick={() => setActiveNav('Products')}
                   className="mt-4 w-full py-2.5 rounded-xl border border-[#071a3d]/20 bg-[#fdf7d3] dark:bg-[#121c2b] dark:border-[#c78c06]/30 text-xs font-bold text-[#071a3d] dark:text-[#ddd3d2] hover:bg-[#ffee8c] dark:hover:bg-[#c78c06] dark:hover:text-black transition"
                 >
                   View All Products
@@ -735,14 +1154,51 @@ export default function FullDashboardPage() {
                     <span className="col-span-2 text-right">Amount</span>
                     <span className="col-span-2 text-right">Status</span>
                   </div>
-                  <div className="py-6 text-center">
-                    <p className="text-xs font-semibold text-[#071a3d]/50 dark:text-[#ddd3d2]/50 font-mono">No recent orders recorded</p>
-                    <p className="text-[10px] text-[#071a3d]/40 dark:text-[#ddd3d2]/40 mt-1">Data table ready for API payload</p>
-                  </div>
+                  
+<div className="space-y-3">
+  {recentOrders.length > 0 ? (
+    recentOrders.map((order) => (
+      <div
+        key={order.id}
+        className="grid grid-cols-12 items-center text-[11px] text-[#071a3d] dark:text-white border-b border-[#071a3d]/10 dark:border-[#c78c06]/10 pb-3"
+      >
+        <span className="col-span-3 font-semibold truncate">
+          {order.id}
+        </span>
+
+        <span className="col-span-3 truncate">
+          {order.customer}
+        </span>
+
+        <span className="col-span-2 truncate">
+          {order.date ? order.date.slice(0, 10) : "—"}
+        </span>
+
+        <span className="col-span-2 text-right font-semibold">
+          ₹{order.amount}
+        </span>
+
+        <span className="col-span-2 text-right truncate">
+          {order.status}
+        </span>
+      </div>
+    ))
+  ) : (
+    <div className="py-6 text-center">
+      <p className="text-xs font-semibold text-[#071a3d]/50 dark:text-[#ddd3d2]/50 font-mono">
+        No recent orders recorded
+      </p>
+      <p className="text-[10px] text-[#071a3d]/40 dark:text-[#ddd3d2]/40 mt-1">
+        No order data available
+      </p>
+    </div>
+  )}
+</div>
+
                 </div>
                 <button
                   type="button"
-                  onClick={() => alert('View All Orders clicked...')}
+                  onClick={() => setActiveNav('Orders')}
                   className="mt-4 w-full py-2.5 rounded-xl border border-[#071a3d]/20 bg-[#fdf7d3] dark:bg-[#121c2b] dark:border-[#c78c06]/30 text-xs font-bold text-[#071a3d] dark:text-[#ddd3d2] hover:bg-[#ffee8c] dark:hover:bg-[#c78c06] dark:hover:text-black transition"
                 >
                   View All Orders
@@ -776,8 +1232,238 @@ export default function FullDashboardPage() {
             </section>
           </>
         ) : (
-          /* Sub-pages for Overview, Sales, Leads, Customers, Products, Reports, Calendar, Settings */
-          <div className="bg-white/90 dark:bg-[#192434] rounded-2xl p-8 border border-[#ffee8c] dark:border-[#c78c06]/30 shadow-md min-h-[500px] flex flex-col items-center justify-center text-center">
+          <>
+
+          {/* Sub-pages for Overview, Sales, Leads, Customers, Products, Reports, Calendar, Settings */}
+        
+          {activeNav === 'Products' ? (
+  <div className="bg-white/90 dark:bg-[#192434] rounded-2xl p-8 border border-[#ffee8c] dark:border-[#c78c06]/30 shadow-md min-h-[500px]">
+    <h2 className="text-xl font-bold text-[#071a3d] dark:text-white">
+      Products Workspace
+    </h2>
+
+    <p className="text-sm text-[#071a3d]/60 dark:text-[#ddd3d2]/60 mt-2 mb-6">
+      Explore all products from your uploaded sales data.
+    </p>
+
+
+<div className="bg-[#fdf7d3]/40 dark:bg-[#121c2b]/50 rounded-xl p-5 border border-[#071a3d]/10 dark:border-[#c78c06]/30 mb-6">
+  <div className="mb-5">
+    <h3 className="text-sm font-bold text-[#071a3d] dark:text-white">
+      Product Sales Performance
+    </h3>
+    <p className="text-[11px] text-[#071a3d]/60 dark:text-[#ddd3d2]/60">
+      Top 5 products by sales
+    </p>
+  </div>
+
+  {sortedProducts.length > 0 ? (() => {
+    const chartProducts = [...sortedProducts]
+      .sort((a, b) => b.sales - a.sales)
+      .slice(0, 10);
+
+    const maxSales = Math.max(
+      ...chartProducts.map((product) => product.sales),
+      1
+    );
+
+    return (
+      <div className="h-56 flex items-end justify-around gap-4">
+        {chartProducts.map((product) => {
+          const barHeight = Math.max(
+            (product.sales / maxSales) * 100,
+            3
+          );
+
+          return (
+            <div
+              key={product.id}
+              className="flex-1 h-full flex flex-col justify-end items-center gap-2 min-w-0"
+            >
+              <span className="text-[10px] font-bold text-[#071a3d] dark:text-white truncate max-w-full">
+                ₹{product.sales.toLocaleString("en-IN", {
+                  maximumFractionDigits: 0,
+                })}
+              </span>
+
+              <div className="w-full max-w-16 h-40 flex items-end">
+                <div
+                  className="w-full rounded-t-xl shadow-md transition-all duration-500"
+                  style={{
+                    height: `${barHeight}%`,
+                    background: "linear-gradient(to top, #2563eb, #a78bfa)",
+                  }}
+                />
+              </div>
+
+              <div className="flex flex-col items-center w-full min-w-0">
+                <span className="text-[10px] font-bold text-[#071a3d] dark:text-white text-center truncate w-full">
+                  {product.name}
+                </span>
+                <span className="text-[9px] text-[#071a3d]/60 dark:text-white/60 text-center truncate w-full">
+                  ID: {product.id}
+                </span>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    );
+  })() : (
+    <p className="text-xs text-center py-8 text-[#071a3d]/60 dark:text-white/60">
+      No product data available.
+    </p>
+  )}
+</div>
+
+
+    <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
+  <label className="text-sm font-semibold text-[#071a3d] dark:text-white">
+    Sort Orders:
+  </label>
+
+  <select
+    value={orderSort}
+    onChange={(e) =>
+      setOrderSort(e.target.value as 'date' | 'amount')
+    }
+    className="px-4 py-2 rounded-xl border border-[#071a3d]/20 dark:border-[#c78c06]/30 bg-white dark:bg-[#192434] text-sm text-[#071a3d] dark:text-white outline-none"
+  >
+    <option value="date">Newest to Oldest</option>
+    <option value="amount">Highest Amount to Lowest</option>
+  </select>
+</div>
+
+    <div className="overflow-x-auto">
+      <table className="w-full text-left">
+        <thead>
+          <tr className="border-b border-[#071a3d]/10 dark:border-white/10">
+            <th className="py-3 px-3 text-xs font-bold">Product Code</th>
+            <th className="py-3 px-3 text-xs font-bold">Product Line</th>
+            <th className="py-3 px-3 text-xs font-bold">Total Sales</th>
+            <th className="py-3 px-3 text-xs font-bold">Quantity</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          {sortedProducts.map((product) => (
+            <tr
+              key={product.id}
+              className="border-b border-[#071a3d]/5 dark:border-white/5"
+            >
+              <td className="py-3 px-3 text-sm font-semibold">
+                {product.code}
+              </td>
+              <td className="py-3 px-3 text-sm">
+                {product.product_line}
+              </td>
+              <td className="py-3 px-3 text-sm">
+                ₹{product.sales.toLocaleString('en-IN', {
+                  minimumFractionDigits: 2,
+                  maximumFractionDigits: 2,
+                })}
+              </td>
+              <td className="py-3 px-3 text-sm">
+                {product.quantity.toLocaleString('en-IN')}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+
+      {allProducts.length === 0 && (
+        <p className="text-sm text-center py-8 text-[#071a3d]/60 dark:text-[#ddd3d2]/60">
+          No product data available. Please upload a sales file.
+        </p>
+      )}
+    </div>
+  </div>
+                    ) : activeNav === 'Orders' ? (
+  <div className="bg-white/90 dark:bg-[#192434] rounded-2xl p-8 border border-[#ffee8c] dark:border-[#c78c06]/30 shadow-md min-h-[500px]">
+    <h2 className="text-xl font-bold text-[#071a3d] dark:text-white">
+      Orders Workspace
+    </h2>
+
+    <p className="text-sm text-[#071a3d]/60 dark:text-[#ddd3d2]/60 mt-2 mb-6">
+      Explore all orders from your uploaded sales data.
+    </p>
+
+    <div className="relative mb-5">
+  <Search
+    size={18}
+    className="absolute left-4 top-1/2 -translate-y-1/2 text-[#071a3d]/40 dark:text-white/40"
+  />
+
+  <input
+    type="text"
+    value={orderSearch}
+    onChange={(e) => setOrderSearch(e.target.value)}
+    placeholder="Search by customer name, order ID, date , amount or status ..."
+    className="w-full pl-11 pr-4 py-3 rounded-xl border border-[#071a3d]/20 dark:border-[#c78c06]/30 bg-white dark:bg-[#192434] text-sm text-[#071a3d] dark:text-white outline-none focus:ring-2 focus:ring-[#c78c06]/40"
+  />
+</div>
+
+    <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
+  <label className="text-sm font-semibold text-[#071a3d] dark:text-white">
+    Sort Orders:
+  </label>
+
+  <select
+    value={orderSort}
+    onChange={(e) =>
+      setOrderSort(e.target.value as 'date' | 'amount')
+    }
+    className="px-4 py-2 rounded-xl border border-[#071a3d]/20 dark:border-[#c78c06]/30 bg-white dark:bg-[#192434] text-sm text-[#071a3d] dark:text-white outline-none"
+  >
+    <option value="date">Newest to Oldest</option>
+    <option value="amount">Highest Amount to Lowest</option>
+  </select>
+</div>
+
+    <div className="overflow-x-auto">
+      <table className="w-full text-left">
+        <thead>
+          <tr className="border-b border-[#071a3d]/10 dark:border-white/10">
+            <th className="py-3 px-3 text-xs font-bold">Order ID</th>
+            <th className="py-3 px-3 text-xs font-bold">Customer</th>
+            <th className="py-3 px-3 text-xs font-bold">Date</th>
+            <th className="py-3 px-3 text-xs font-bold">Amount</th>
+            <th className="py-3 px-3 text-xs font-bold">Status</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          {filteredOrders.map((order) => (
+            <tr
+              key={order.id}
+              className="border-b border-[#071a3d]/5 dark:border-white/5"
+            >
+              <td className="py-3 px-3 text-sm font-semibold">{order.id}</td>
+              <td className="py-3 px-3 text-sm">{order.customer}</td>
+              <td className="py-3 px-3 text-sm">{order.date}</td>
+              <td className="py-3 px-3 text-sm">
+                ₹{Number(order.amount).toLocaleString('en-IN', {
+                  minimumFractionDigits: 2,
+                  maximumFractionDigits: 2,
+                })}
+              </td>
+              <td className="py-3 px-3 text-sm">{order.status}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+
+      {filteredOrders.length === 0 && (
+        <p className="text-sm text-center py-8 text-[#071a3d]/60 dark:text-[#ddd3d2]/60">
+          {orderSearch.trim()
+            ? 'No orders match your search.'
+            : 'No orders available.'}
+        </p>
+      )}
+    </div>
+  </div>
+) : (
+  <div className="bg-white/90 dark:bg-[#192434] rounded-2xl p-8 border border-[#ffee8c] dark:border-[#c78c06]/30 shadow-md min-h-[500px] flex flex-col items-center justify-center text-center">
             <div className="size-16 rounded-2xl bg-[#071a3d]/10 text-[#071a3d] dark:bg-[#c78c06]/20 dark:text-[#c78c06] flex items-center justify-center mb-4">
               <BarChart3 className="size-8" />
             </div>
@@ -803,6 +1489,10 @@ export default function FullDashboardPage() {
             </div>
           </div>
         )}
+          </>
+
+        )}
+
 
       </main>
     </div>

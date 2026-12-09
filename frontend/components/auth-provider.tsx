@@ -4,6 +4,8 @@ import React, { createContext, useContext, useEffect, useState } from 'react'
 import { API_URL } from '@/lib/api'
 
 export interface UserProfile {
+  userId?: string
+  organizationId?: string | null
   firstName: string
   lastName: string
   email: string
@@ -111,6 +113,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
 
       const userProfile: UserProfile = {
+        userId: data.user_id,
+        organizationId: data.organization_id ?? null,
         firstName: data.first_name || data.email.split('@')[0].split(/[._-]/)[0],
         lastName: data.last_name || data.email.split('@')[0].split(/[._-]/)[1] || '',
         email: data.email,
@@ -195,6 +199,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     // Create the frontend user profile
     const newUser: UserProfile = {
+      userId: result.user_id,
+      organizationId: result.organization_id ?? null,
       firstName: capitalize(data.firstName),
       lastName: capitalize(data.lastName),
       email: data.email.trim(),

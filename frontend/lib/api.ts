@@ -57,9 +57,19 @@ export async function apiFetch<T = unknown>(
     return response.json() as Promise<T>;
 }
 
-export async function uploadChatFile(file: File): Promise<FileUploadResponse> {
+export async function uploadChatFile(
+    file: File,
+    userId: string,
+    organizationId: string | null
+): Promise<FileUploadResponse> {
     const formData = new FormData();
+
     formData.append("file", file);
+    formData.append("user_id", userId);
+
+    if (organizationId) {
+        formData.append("organization_id", organizationId);
+    }
 
     return apiFetch<FileUploadResponse>("/files/upload", {
         method: "POST",
@@ -75,4 +85,36 @@ export async function askFileQuestion(
         method: "POST",
         body: JSON.stringify({ file_id: fileId, question }),
     });
+}
+
+
+export interface DashboardApiResponse {
+    success: boolean;
+    dashboard: {
+        file_id: string;
+        filename: string;
+        summary: {
+            total_rows: number;
+            total_columns: number;
+            total_sheets: number;
+        };
+        kpis: Record<string, unknown>;
+            sales_overview: Array<{
+            label: string;
+            value: number;
+        }>;
+        columns: Array<Record<string, unknown>>;
+        numeric_summaries: Record<string, unknown>;
+        categorical_summaries: Record<string, unknown>;
+        preview: Array<Record<string, unknown>>;
+        insights: string[];
+    };
+}
+
+export async function getDashboardData(
+    fileId: string
+): Promise<DashboardApiResponse> {
+    return apiFetch<DashboardApiResponse>(
+        `/dashboard/${encodeURIComponent(fileId)}`
+    );
 }

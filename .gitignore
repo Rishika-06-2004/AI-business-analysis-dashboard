@@ -52,3 +52,9 @@ __pycache__/
 # Python virtual environment
 venv/
 .venv/
+
+
+# Additional project exclusions
+venv315/
+**/node_modules/
+**/.next/

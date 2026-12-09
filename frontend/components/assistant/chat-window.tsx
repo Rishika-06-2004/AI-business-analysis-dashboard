@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { Bot, FileCheck, Loader2, Plus, Send, Sparkles, X } from "lucide-react";
 
 import { ApiError, askFileQuestion, uploadChatFile } from "@/lib/api";
+import { useAuth } from "@/components/auth-provider";
 import { ChatMessage } from "./chat-message";
 import { SuggestedPrompts } from "./suggested-prompts";
 
@@ -16,6 +17,9 @@ interface Message {
 }
 
 export function ChatWindow() {
+    const { user } = useAuth();
+    console.log("CURRENT AUTH USER:", user);
+    console.log("Logged-in user:", user);
     const searchParams = useSearchParams();
     const [messages, setMessages] = useState<Message[]>([]);
     const [input, setInput] = useState(() => searchParams.get("q") ?? "");
@@ -35,6 +39,10 @@ export function ChatWindow() {
         const file = event.currentTarget.files?.[0];
         event.currentTarget.value = "";
         if (!file) return;
+        if (!user?.userId) {
+            setError("Please log in before uploading a file.");
+            return;
+        }
 
         setAttachedFile(file);
         setFileId(null);
@@ -42,8 +50,14 @@ export function ChatWindow() {
         setIsUploading(true);
 
         try {
-            const result = await uploadChatFile(file);
+            const result = await uploadChatFile(
+                file,
+                user.userId!,
+                user.organizationId ?? null
+            );
             setFileId(result.file_id);
+            sessionStorage.setItem("dashboard_file_id", result.file_id);
+            sessionStorage.setItem("dashboard_filename", result.filename);
         } catch (uploadError) {
             setAttachedFile(null);
             setError(

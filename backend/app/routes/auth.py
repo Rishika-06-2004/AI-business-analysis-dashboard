@@ -148,7 +148,7 @@ def login(data: LoginRequest):
             # 1. Find user by email with organization info
             cursor.execute(
                 """
-                SELECT u.id, u.email, u.password_hash, u.first_name, u.last_name, u.gender, u.country, u.role,
+                SELECT u.id, u.organization_id, u.email, u.password_hash, u.first_name, u.last_name, u.gender, u.country, u.role,
                        o.name as organization_name, o.industry, o.address as org_address, o.country as org_country,
                        o.state as org_state, o.city as org_city, o.zip_code as org_zip_code
                 FROM users u
@@ -169,6 +169,7 @@ def login(data: LoginRequest):
 
             (
                 user_id,
+                organization_id,
                 email,
                 password_hash,
                 first_name,
@@ -207,6 +208,7 @@ def login(data: LoginRequest):
         return {
             "message": "Login successful!",
             "user_id": str(user_id),
+            "organization_id": str(organization_id) if organization_id else None,
             "email": email,
             "first_name": first_name,
             "last_name": last_name,

@@ -6,6 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.routes.auth import router as auth_router
 from app.routes.chat import router as chat_router
 from app.routes.uploads import router as uploads_router
+from app.routes.dashboard import router as dashboard_router
 
 
 load_dotenv()
@@ -64,3 +65,5 @@ app.include_router(
     chat_router,
     tags=["Chat"]
 )
+
+app.include_router(dashboard_router, tags=["Dashboard"])
