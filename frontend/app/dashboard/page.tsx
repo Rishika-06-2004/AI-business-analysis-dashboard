@@ -1266,7 +1266,7 @@ setAllOrders(
                     sidebarCollapsed ? 'justify-center' : ''
                   } ${
                     isActive
-                      ? 'bg-[#071a3d] text-white shadow-lg shadow-[#071a3d]/25 dark:bg-gradient-to-r dark:from-[#c78c06] dark:to-[#e0a51a] dark:text-black font-bold'
+                      ? 'bg-[#071a3d] text-white shadow-lg shadow-[#071a3d]/25 dark:bg-[#c78c06] dark:text-black font-bold'
                       : 'text-[#071a3d]/70 hover:bg-[#ffee8c]/60 hover:text-[#071a3d] dark:text-[#ddd3d2]/70 dark:hover:bg-[#22333b] dark:hover:text-white'
                   }`}
                 >
@@ -1397,7 +1397,7 @@ setAllOrders(
                       }}
                       className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold ${
                         isActive
-                          ? 'bg-[#071a3d] text-white shadow-lg shadow-[#071a3d]/25 dark:bg-gradient-to-r dark:from-[#c78c06] dark:to-[#e0a51a] dark:text-black font-bold'
+                          ? 'bg-[#071a3d] text-white shadow-lg shadow-[#071a3d]/25 dark:bg-[#c78c06] dark:text-black font-bold'
                           : 'text-[#071a3d]/70 dark:text-[#ddd3d2]/70'
                       }`}
                     >
