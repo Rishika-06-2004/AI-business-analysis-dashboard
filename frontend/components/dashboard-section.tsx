@@ -1,5 +1,17 @@
 import Link from 'next/link'
-import { ArrowUpRight, Crown, LayoutGrid, LineChart, Settings2, Users, Eye } from 'lucide-react'
+import {
+  ArrowUpRight,
+  BarChart3,
+  Crown,
+  Eye,
+  FileText,
+  LayoutDashboard,
+  Package,
+  Settings,
+  ShoppingBag,
+  TrendingUp,
+  Users,
+} from 'lucide-react'
 
 const kpis = [
   { label: 'Net revenue', value: '$4.28M', delta: '+18.4%', up: true },
@@ -10,10 +22,14 @@ const kpis = [
 
 const line = [22, 30, 26, 41, 38, 52, 47, 63, 58, 71, 80, 92]
 const sidebarItems = [
-  { icon: LayoutGrid, label: 'Overview', active: true },
-  { icon: LineChart, label: 'Trends' },
-  { icon: Users, label: 'Cohorts' },
-  { icon: Settings2, label: 'Sources' },
+  { icon: LayoutDashboard, label: 'Dashboard', active: true },
+  { icon: BarChart3, label: 'Overview' },
+  { icon: TrendingUp, label: 'Sales' },
+  { icon: Users, label: 'Customers' },
+  { icon: Package, label: 'Products' },
+  { icon: ShoppingBag, label: 'Orders' },
+  { icon: FileText, label: 'Reports' },
+  { icon: Settings, label: 'Settings' },
 ]
 
 const segments = [
@@ -35,7 +51,7 @@ export function DashboardSection() {
   const path = linePath(line, 300, 90)
 
   return (
-    <section id="dashboard" className="relative overflow-hidden bg-white dark:bg-black py-6 lg:py-8 transition-colors duration-300">
+    <section id="dashboard" className="relative overflow-hidden bg-white dark:bg-[#070f1c] py-6 lg:py-8 transition-colors duration-300">
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-0">
         {/* Right hand ambient flash: Vibrant Navy Blue in Light Mode, Yellow/Gold in Dark Mode */}
         <div className="animate-aurora absolute -top-32 right-0 h-[480px] w-[580px] rounded-full bg-[#071a3d]/35 dark:bg-[#c78c06]/20 blur-[100px]" />
@@ -66,7 +82,7 @@ export function DashboardSection() {
                 <span className="size-2.5 rounded-full bg-[#071a3d]/30 dark:bg-white/20" />
                 <span className="size-2.5 rounded-full bg-[#071a3d]/30 dark:bg-white/20" />
                 <span className="size-2.5 rounded-full bg-[#071a3d] dark:bg-[#c78c06]" />
-                <span className="ml-3 font-mono text-[11px] text-[#071a3d]/70 dark:text-[#ddd3d2]/60 font-medium">
+                <span className="ml-3 font-mono text-[11px] text-[#071a3d]/70 dark:text-[#ddd3d2]/80 font-medium">
                   workspace / q3-revenue
                 </span>
               </div>
@@ -83,7 +99,7 @@ export function DashboardSection() {
                     <li key={label}>
                       <span
                         className={`flex items-center gap-2.5 rounded-lg px-3 py-2 text-[13px] font-medium ${
-                          active ? 'bg-[#071a3d] text-white dark:bg-[#c78c06] dark:text-black shadow-sm' : 'text-[#071a3d]/80 dark:text-[#ddd3d2]/70'
+                          active ? 'bg-[#071a3d] text-white dark:bg-[#c78c06] dark:text-black shadow-sm' : 'text-[#071a3d]/80 dark:text-[#ddd3d2]/80'
                         }`}
                       >
                         <Icon className="size-4" aria-hidden="true" />
@@ -104,7 +120,7 @@ export function DashboardSection() {
                 <div className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-[#071a3d]/20 dark:border-[#c78c06]/30 bg-[#ffee8c]/40 dark:bg-[#c78c06]/30 lg:grid-cols-4">
                   {kpis.map(({ label, value, delta, up }) => (
                     <div key={label} className="bg-white dark:bg-[#22333b] p-4">
-                      <p className="text-[11px] tracking-wide text-[#071a3d]/70 dark:text-[#ddd3d2]/60 uppercase font-semibold">{label}</p>
+                      <p className="text-[11px] tracking-wide text-[#071a3d]/70 dark:text-[#ddd3d2]/80 uppercase font-semibold">{label}</p>
                       <p className="mt-2 font-mono text-[22px] text-[#071a3d] dark:text-[#ddd3d2] font-bold">{value}</p>
                       <p
                         className={`mt-1 inline-flex items-center gap-0.5 text-[12px] font-bold ${
@@ -208,7 +224,7 @@ export function DashboardSection() {
             {/* Bottom Right Floating VIEW Button */}
             <div className="absolute bottom-4 right-4 sm:bottom-6 sm:right-6 z-20">
               <Link
-                href="/full_dashboard"
+                href="/dashboard"
                 className="inline-flex items-center gap-2.5 rounded-full bg-[#ffee8c] text-[#071a3d] border border-[#071a3d] dark:bg-[#c78c06] dark:text-black dark:border-[#c78c06] px-6 py-3 font-mono text-[13px] font-bold shadow-2xl hover:bg-[#071a3d] hover:text-white dark:hover:bg-[#ffee8c] dark:hover:text-black transition-all duration-300 hover:scale-105 group/btn"
               >
                 <Eye className="size-4 transition-transform group-hover/btn:scale-110" />

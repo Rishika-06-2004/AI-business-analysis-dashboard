@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ApiError, getDashboardData } from '@/lib/api'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -10,6 +10,7 @@ import {
   ArrowLeft,
   BarChart3,
   Calendar as CalendarIcon,
+  Check,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -25,6 +26,7 @@ import {
   LogOut,
   Menu,
   Package,
+  Pencil,
   Plus,
   RefreshCw,
   Search,
@@ -33,14 +35,44 @@ import {
   Sparkles,
   Target,
   TrendingUp,
-  UserCheck,
   Users,
   X,
 } from 'lucide-react'
 
+function WorkspaceHeader({
+  icon,
+  title,
+  subtitle,
+  action,
+}: {
+  icon: ReactNode
+  title: string
+  subtitle: string
+  action?: ReactNode
+}) {
+  return (
+    <div className="relative overflow-hidden rounded-3xl border border-[#071a3d]/10 bg-gradient-to-br from-white via-[#fffdf3] to-[#fff6ce] p-6 shadow-[0_18px_50px_-24px_rgba(7,26,61,0.45)] dark:border-[#c78c06]/25 dark:from-[#132033] dark:via-[#101a29] dark:to-[#0c1420]">
+      <div className="pointer-events-none absolute -right-20 -top-24 size-64 rounded-full bg-[#c78c06]/15 blur-3xl" />
+      <div className="pointer-events-none absolute -bottom-24 left-1/3 size-56 rounded-full bg-[#071a3d]/10 blur-3xl dark:bg-[#c78c06]/10" />
+      <div className="relative flex flex-wrap items-start justify-between gap-4">
+        <div className="flex items-start gap-4">
+          <div className="grid size-12 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-[#071a3d] to-[#22446f] text-[#ffee8c] shadow-lg dark:from-[#c78c06] dark:to-[#e7b019] dark:text-black">
+            {icon}
+          </div>
+          <div>
+            <h2 className="text-xl font-extrabold tracking-tight text-[#071a3d] dark:text-white">{title}</h2>
+            <p className="mt-1 max-w-2xl text-sm text-[#071a3d]/60 dark:text-[#ddd3d2]/60">{subtitle}</p>
+          </div>
+        </div>
+        {action}
+      </div>
+    </div>
+  )
+}
+
 export default function FullDashboardPage() {
   const router = useRouter()
-  const { user, openAuthModal, logout } = useAuth()
+  const { user, openAuthModal, logout, setAuthenticatedUser } = useAuth()
 
   // Navigation & Control States
   const [activeNav, setActiveNav] = useState('Dashboard')
@@ -308,6 +340,26 @@ setAllOrders(
 
   const [orderSort, setOrderSort] = useState<'date' | 'amount'>('date');
   const [orderSearch, setOrderSearch] = useState('');
+  const [customerSearch, setCustomerSearch] = useState('');
+  const [profileForm, setProfileForm] = useState({
+    firstName: '',
+    lastName: '',
+    gender: '',
+    country: '',
+  })
+  const [isEditingProfile, setIsEditingProfile] = useState(false)
+  const [profileNotice, setProfileNotice] = useState('')
+
+  useEffect(() => {
+    if (!user) return
+
+    setProfileForm({
+      firstName: user.firstName ?? '',
+      lastName: user.lastName ?? '',
+      gender: user.gender ?? '',
+      country: user.country ?? '',
+    })
+  }, [user])
   const [productSort, setProductSort] = useState<'sales' | 'quantity'>('sales');
   const sortedProducts = [...allProducts].sort((a, b) => {
   if (productSort === 'quantity') {
@@ -355,22 +407,811 @@ setAllOrders(
     { name: 'Dashboard', icon: LayoutDashboard },
     { name: 'Overview', icon: BarChart3 },
     { name: 'Sales', icon: TrendingUp },
-    { name: 'Leads', icon: UserCheck },
     { name: 'Customers', icon: Users },
     { name: 'Products', icon: Package },
-    { name: 'Reports', icon: FileText },
     { name: 'Orders', icon: ShoppingBag },
+    { name: 'Reports', icon: FileText },
     { name: 'Settings', icon: Settings },
   ]
 
+  const formatAmount = (value: number) =>
+    `₹${value.toLocaleString('en-IN', { maximumFractionDigits: 2 })}`
+
+  const overviewInsights = dashboardData?.dashboard.insights ?? []
+
+  const overviewKpis = [
+    { label: 'Total Sales', value: kpis.totalSales?.value },
+    { label: 'Orders', value: kpis.orders?.value },
+    { label: 'Customers', value: kpis.customers?.value },
+    { label: 'Avg. Order Value', value: kpis.avgOrderValue?.value },
+    { label: 'Conversion Rate', value: kpis.conversionRate?.value },
+  ]
+
+  const overviewWorkspace = (
+    <div className="space-y-5">
+      <WorkspaceHeader
+        icon={<BarChart3 className="size-6" />}
+        title="Business Overview"
+        subtitle="Executive summary of your uploaded dataset."
+        action={
+          <span className="rounded-xl border border-[#071a3d]/15 bg-white/70 px-3 py-1.5 text-[11px] font-semibold text-[#071a3d] dark:border-[#c78c06]/30 dark:bg-[#0f1826] dark:text-[#ddd3d2]">
+            {uploadedFilename ?? 'No file loaded'}
+          </span>
+        }
+      />
+
+      <div className="rounded-3xl border border-[#071a3d]/10 bg-white/80 p-5 shadow-[0_12px_40px_-24px_rgba(7,26,61,0.4)] dark:border-[#c78c06]/20 dark:bg-[#131e2e]">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          {[
+            { label: 'Records', value: dashboardData?.dashboard.summary.total_rows },
+            { label: 'Columns', value: dashboardData?.dashboard.summary.total_columns },
+            { label: 'Sheets', value: dashboardData?.dashboard.summary.total_sheets },
+            { label: 'Regions', value: salesByRegion.length },
+          ].map((item) => (
+            <div
+              key={item.label}
+              className="rounded-xl bg-[#fdf7d3]/70 dark:bg-[#121c2b] border border-[#071a3d]/10 dark:border-[#c78c06]/30 px-3 py-2.5"
+            >
+              <p className="text-[11px] uppercase tracking-wide font-semibold text-[#071a3d]/60 dark:text-[#ddd3d2]/70">
+                {item.label}
+              </p>
+              <p className="text-lg font-extrabold font-mono text-[#071a3d] dark:text-white">
+                {item.value ?? '—'}
+              </p>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+        {overviewKpis.map((item) => (
+          <div
+            key={item.label}
+            className="group relative overflow-hidden rounded-2xl border border-[#071a3d]/10 bg-white/80 p-4 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-xl dark:border-[#c78c06]/20 dark:bg-[#131e2e]"
+          >
+            <p className="text-xs font-semibold text-[#071a3d]/70 dark:text-[#ddd3d2]/70">{item.label}</p>
+            <p className="mt-3 text-2xl font-extrabold font-mono tracking-tight text-[#071a3d] dark:text-white">
+              {item.value ?? '—'}
+            </p>
+          </div>
+        ))}
+      </section>
+
+      <section className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div className="lg:col-span-5 relative overflow-hidden rounded-3xl border border-[#071a3d]/10 bg-white/80 p-5 shadow-[0_12px_40px_-24px_rgba(7,26,61,0.4)] backdrop-blur-sm transition-all duration-300 hover:shadow-[0_18px_50px_-24px_rgba(7,26,61,0.5)] dark:border-[#c78c06]/20 dark:bg-[#131e2e]">
+          <h3 className="text-sm font-bold text-[#071a3d] dark:text-white flex items-center gap-2">
+            <Sparkles className="size-4 text-[#c78c06]" />
+            Key Insights
+          </h3>
+          <ul className="mt-3 space-y-2.5 max-h-64 overflow-y-auto pr-1">
+            {overviewInsights.length > 0 ? (
+              overviewInsights.map((insight, index) => (
+                <li key={index} className="flex gap-2 text-xs text-[#071a3d]/80 dark:text-[#ddd3d2]/80">
+                  <span className="mt-1 size-1.5 rounded-full bg-[#c78c06] shrink-0" />
+                  <span>{insight}</span>
+                </li>
+              ))
+            ) : (
+              <li className="text-xs text-[#071a3d]/50 dark:text-[#ddd3d2]/50">
+                Upload a file in the Assistant to generate insights.
+              </li>
+            )}
+          </ul>
+        </div>
+
+        <div className="lg:col-span-4 relative overflow-hidden rounded-3xl border border-[#071a3d]/10 bg-white/80 p-5 shadow-[0_12px_40px_-24px_rgba(7,26,61,0.4)] backdrop-blur-sm transition-all duration-300 hover:shadow-[0_18px_50px_-24px_rgba(7,26,61,0.5)] dark:border-[#c78c06]/20 dark:bg-[#131e2e]">
+          <h3 className="text-sm font-bold text-[#071a3d] dark:text-white flex items-center gap-2">
+            <Globe className="size-4 text-[#c78c06]" />
+            Regional Performance
+          </h3>
+          <div className="mt-3 space-y-3 max-h-64 overflow-y-auto pr-1">
+            {salesByRegion.length > 0 ? (
+              salesByRegion.slice(0, 8).map((item) => {
+                const amount = Number(item.amount.replace(/,/g, ''))
+                const maxAmount = Math.max(
+                  ...salesByRegion.map((region) => Number(region.amount.replace(/,/g, ''))),
+                  1
+                )
+
+                return (
+                  <div key={item.region} className="space-y-1">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="font-semibold text-[#071a3d] dark:text-white">{item.region}</span>
+                      <span className="font-mono text-[#071a3d]/70 dark:text-[#ddd3d2]/70">
+                        {formatAmount(amount)}
+                      </span>
+                    </div>
+                    <div className="h-2 w-full rounded-full bg-[#071a3d]/10 dark:bg-white/10 overflow-hidden">
+                      <div
+                        className="h-full rounded-full bg-[#c78c06]"
+                        style={{ width: `${(amount / maxAmount) * 100}%` }}
+                      />
+                    </div>
+                  </div>
+                )
+              })
+            ) : (
+              <p className="text-xs text-[#071a3d]/50 dark:text-[#ddd3d2]/50">No regional data available.</p>
+            )}
+          </div>
+        </div>
+
+        <div className="lg:col-span-3 relative overflow-hidden rounded-3xl border border-[#071a3d]/10 bg-white/80 p-5 shadow-[0_12px_40px_-24px_rgba(7,26,61,0.4)] backdrop-blur-sm transition-all duration-300 hover:shadow-[0_18px_50px_-24px_rgba(7,26,61,0.5)] dark:border-[#c78c06]/20 dark:bg-[#131e2e]">
+          <h3 className="text-sm font-bold text-[#071a3d] dark:text-white flex items-center gap-2">
+            <Package className="size-4 text-[#c78c06]" />
+            Top Products
+          </h3>
+          <div className="mt-3 space-y-2.5 max-h-64 overflow-y-auto pr-1">
+            {topProducts.length > 0 ? (
+              topProducts.map((product) => (
+                <div key={product.id} className="rounded-xl border border-[#071a3d]/10 dark:border-[#c78c06]/20 px-3 py-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-bold text-[#071a3d] dark:text-white truncate">{product.code}</span>
+                    <span className="text-[11px] font-mono text-[#071a3d]/70 dark:text-[#ddd3d2]/70">
+                      {formatAmount(product.sales)}
+                    </span>
+                  </div>
+                  <p className="text-[10px] text-[#071a3d]/50 dark:text-[#ddd3d2]/50 truncate">
+                    {product.product_line} · Qty {product.quantity.toLocaleString('en-IN')}
+                  </p>
+                </div>
+              ))
+            ) : (
+              <p className="text-xs text-[#071a3d]/50 dark:text-[#ddd3d2]/50">No product data available.</p>
+            )}
+          </div>
+        </div>
+      </section>
+
+      <div className="relative overflow-hidden rounded-3xl border border-[#071a3d]/10 bg-white/80 p-5 shadow-[0_12px_40px_-24px_rgba(7,26,61,0.4)] backdrop-blur-sm transition-all duration-300 hover:shadow-[0_18px_50px_-24px_rgba(7,26,61,0.5)] dark:border-[#c78c06]/20 dark:bg-[#131e2e]">
+        <h3 className="text-sm font-bold text-[#071a3d] dark:text-white flex items-center gap-2">
+          <ShoppingBag className="size-4 text-[#c78c06]" />
+          Latest Orders
+        </h3>
+        <div className="mt-3 space-y-2">
+          {recentOrders.length > 0 ? (
+            recentOrders.map((order) => (
+              <div
+                key={order.id}
+                className="grid grid-cols-12 items-center gap-2 text-[11px] text-[#071a3d] dark:text-white border-b border-[#071a3d]/10 dark:border-[#c78c06]/10 pb-2"
+              >
+                <span className="col-span-3 font-semibold truncate">{order.id}</span>
+                <span className="col-span-4 truncate">{order.customer}</span>
+                <span className="col-span-2 truncate">{order.date ? order.date.slice(0, 10) : '—'}</span>
+                <span className="col-span-2 text-right font-semibold">₹{order.amount}</span>
+                <span className="col-span-1 text-right truncate">{order.status}</span>
+              </div>
+            ))
+          ) : (
+            <p className="text-xs text-[#071a3d]/50 dark:text-[#ddd3d2]/50">No orders available.</p>
+          )}
+        </div>
+      </div>
+    </div>
+  )
+
+  const salesWorkspace = (
+    <div className="space-y-5">
+      <WorkspaceHeader
+        icon={<TrendingUp className="size-6" />}
+        title="Sales"
+        subtitle="Revenue performance, regional split and best-selling products."
+      />
+
+      <section className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        {[
+          { label: 'Total Sales', value: kpis.totalSales?.value },
+          { label: 'Orders', value: kpis.orders?.value },
+          { label: 'Avg. Order Value', value: kpis.avgOrderValue?.value },
+        ].map((item) => (
+          <div
+            key={item.label}
+            className="group relative overflow-hidden rounded-2xl border border-[#071a3d]/10 bg-white/80 p-4 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-xl dark:border-[#c78c06]/20 dark:bg-[#131e2e]"
+          >
+            <p className="text-xs font-semibold text-[#071a3d]/70 dark:text-[#ddd3d2]/70">{item.label}</p>
+            <p className="mt-3 text-2xl font-extrabold font-mono tracking-tight text-[#071a3d] dark:text-white">
+              {item.value ?? '—'}
+            </p>
+          </div>
+        ))}
+      </section>
+
+      <div className="relative overflow-hidden rounded-3xl border border-[#071a3d]/10 bg-white/80 p-5 shadow-[0_12px_40px_-24px_rgba(7,26,61,0.4)] backdrop-blur-sm transition-all duration-300 hover:shadow-[0_18px_50px_-24px_rgba(7,26,61,0.5)] dark:border-[#c78c06]/20 dark:bg-[#131e2e]">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 className="text-sm font-bold text-[#071a3d] dark:text-white">Sales Trend</h3>
+            <p className="text-[11px] text-[#071a3d]/60 dark:text-[#ddd3d2]/60 font-medium">
+              Revenue by order date (last 30 points)
+            </p>
+          </div>
+          <span className="text-xs font-bold font-mono text-[#071a3d] dark:text-white">
+            {salesOverviewData.length > 0
+              ? formatAmount(salesOverviewData.reduce((sum, point) => sum + point.value, 0))
+              : '—'}
+          </span>
+        </div>
+
+        {salesOverviewData.length > 0 ? (
+          (() => {
+            const points = salesOverviewData.slice(-30)
+            const maxValue = Math.max(...points.map((point) => point.value), 1)
+
+            return (
+              <>
+                <div className="flex items-end gap-1 h-60 mt-4">
+                  {points.map((point) => (
+                    <div key={point.label} className="group relative flex-1 h-full flex flex-col justify-end">
+                      <div
+                        className="w-full rounded-t bg-gradient-to-t from-[#071a3d] to-[#c78c06] dark:from-[#c78c06] dark:to-[#ffee8c] min-h-[2px] transition-all duration-300"
+                        style={{ height: `${Math.max((point.value / maxValue) * 100, 1)}%` }}
+                      />
+                      <span className="pointer-events-none absolute bottom-full mb-1 left-1/2 -translate-x-1/2 hidden group-hover:block whitespace-nowrap rounded bg-[#071a3d] px-2 py-1 text-[9px] font-bold text-white z-10">
+                        {point.label}: {formatAmount(point.value)}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+                <div className="flex justify-between text-[9px] text-[#071a3d]/60 dark:text-[#ddd3d2]/60 mt-2">
+                  <span>{points[0]?.label}</span>
+                  <span>{points[points.length - 1]?.label}</span>
+                </div>
+              </>
+            )
+          })()
+        ) : (
+          <p className="mt-4 text-xs text-[#071a3d]/50 dark:text-[#ddd3d2]/50">
+            No sales trend available for this file.
+          </p>
+        )}
+      </div>
+
+      <section className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div className="relative overflow-hidden rounded-3xl border border-[#071a3d]/10 bg-white/80 p-5 shadow-[0_12px_40px_-24px_rgba(7,26,61,0.4)] backdrop-blur-sm transition-all duration-300 hover:shadow-[0_18px_50px_-24px_rgba(7,26,61,0.5)] dark:border-[#c78c06]/20 dark:bg-[#131e2e]">
+          <h3 className="text-sm font-bold text-[#071a3d] dark:text-white flex items-center gap-2">
+            <Globe className="size-4 text-[#c78c06]" />
+            Sales by Region
+          </h3>
+          <div className="mt-3 space-y-3 max-h-80 overflow-y-auto pr-1">
+            {salesByRegion.length > 0 ? (
+              (() => {
+                const total = salesByRegion.reduce(
+                  (sum, item) => sum + Number(item.amount.replace(/,/g, '')),
+                  0
+                )
+
+                return salesByRegion.slice(0, 10).map((item) => {
+                  const amount = Number(item.amount.replace(/,/g, ''))
+                  const pct = total > 0 ? (amount / total) * 100 : 0
+
+                  return (
+                    <div key={item.region} className="space-y-1">
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="font-semibold text-[#071a3d] dark:text-white">{item.region}</span>
+                        <span className="font-mono text-[#071a3d]/70 dark:text-[#ddd3d2]/70">
+                          {formatAmount(amount)} · {pct.toFixed(1)}%
+                        </span>
+                      </div>
+                      <div className="h-2 w-full rounded-full bg-[#071a3d]/10 dark:bg-white/10 overflow-hidden">
+                        <div className="h-full rounded-full bg-[#c78c06]" style={{ width: `${pct}%` }} />
+                      </div>
+                    </div>
+                  )
+                })
+              })()
+            ) : (
+              <p className="text-xs text-[#071a3d]/50 dark:text-[#ddd3d2]/50">No regional sales data.</p>
+            )}
+          </div>
+        </div>
+
+        <div className="relative overflow-hidden rounded-3xl border border-[#071a3d]/10 bg-white/80 p-5 shadow-[0_12px_40px_-24px_rgba(7,26,61,0.4)] backdrop-blur-sm transition-all duration-300 hover:shadow-[0_18px_50px_-24px_rgba(7,26,61,0.5)] dark:border-[#c78c06]/20 dark:bg-[#131e2e]">
+          <h3 className="text-sm font-bold text-[#071a3d] dark:text-white flex items-center gap-2">
+            <Package className="size-4 text-[#c78c06]" />
+            Top Products by Sales
+          </h3>
+          <div className="mt-3 space-y-3 max-h-80 overflow-y-auto pr-1">
+            {topProducts.length > 0 ? (
+              (() => {
+                const maxSales = Math.max(...topProducts.map((product) => product.sales), 1)
+
+                return topProducts.slice(0, 10).map((product) => (
+                  <div key={product.id} className="space-y-1">
+                    <div className="flex items-center justify-between text-xs gap-2">
+                      <span className="font-semibold text-[#071a3d] dark:text-white truncate">
+                        {product.code}
+                      </span>
+                      <span className="font-mono text-[#071a3d]/70 dark:text-[#ddd3d2]/70 shrink-0">
+                        {formatAmount(product.sales)}
+                      </span>
+                    </div>
+                    <div className="h-2 w-full rounded-full bg-[#071a3d]/10 dark:bg-white/10 overflow-hidden">
+                      <div
+                        className="h-full rounded-full bg-gradient-to-r from-[#071a3d] to-[#c78c06] dark:from-[#c78c06] dark:to-[#ffee8c]"
+                        style={{ width: `${(product.sales / maxSales) * 100}%` }}
+                      />
+                    </div>
+                    <p className="text-[10px] text-[#071a3d]/50 dark:text-[#ddd3d2]/50">
+                      {product.product_line} · Qty {product.quantity.toLocaleString('en-IN')}
+                    </p>
+                  </div>
+                ))
+              })()
+            ) : (
+              <p className="text-xs text-[#071a3d]/50 dark:text-[#ddd3d2]/50">No product sales data.</p>
+            )}
+          </div>
+        </div>
+      </section>
+    </div>
+  )
+
+  const customerStats = (() => {
+    const customers = new Map<
+      string,
+      { name: string; orders: number; revenue: number; lastOrder: string }
+    >()
+
+    for (const order of allOrders) {
+      const name = order.customer || 'Unknown'
+      const existing = customers.get(name) ?? {
+        name,
+        orders: 0,
+        revenue: 0,
+        lastOrder: '',
+      }
+
+      existing.orders += 1
+      existing.revenue += Number(order.amount) || 0
+
+      if (!existing.lastOrder) {
+        existing.lastOrder = order.date
+      }
+
+      customers.set(name, existing)
+    }
+
+    return [...customers.values()].sort((a, b) => b.revenue - a.revenue)
+  })()
+
+  const filteredCustomers = customerStats.filter((customer) =>
+    customer.name.toLowerCase().includes(customerSearch.trim().toLowerCase())
+  )
+
+  const totalCustomerRevenue = customerStats.reduce(
+    (sum, customer) => sum + customer.revenue,
+    0
+  )
+
+  const columnProfile = dashboardData?.dashboard.columns ?? []
+
+  const handleExportColumns = () => {
+    if (columnProfile.length === 0) {
+      alert('Upload a file first to export a column profile.')
+      return
+    }
+
+    const csvCell = (value: unknown) =>
+      `"${String(value ?? '').replace(/"/g, '""')}"`
+
+    const rows = [
+      ['Column', 'Data Type', 'Non-empty', 'Unique', 'Numeric']
+        .map(csvCell)
+        .join(','),
+      ...columnProfile.map((column) =>
+        [
+          column.name,
+          column.data_type,
+          column.non_empty_count,
+          column.unique_count,
+          column.numeric_count,
+        ]
+          .map(csvCell)
+          .join(',')
+      ),
+    ]
+
+    const blob = new Blob([rows.join('\n')], {
+      type: 'text/csv;charset=utf-8;',
+    })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.setAttribute('href', url)
+    link.setAttribute(
+      'download',
+      `Column_Profile_${new Date().toISOString().slice(0, 10)}.csv`
+    )
+    document.body.appendChild(link)
+    link.click()
+    document.body.removeChild(link)
+    URL.revokeObjectURL(url)
+  }
+
+  const customersWorkspace = (
+    <div className="space-y-5">
+      <WorkspaceHeader
+        icon={<Users className="size-6" />}
+        title="Customers"
+        subtitle="Customer directory aggregated from your uploaded orders."
+        action={
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-[#071a3d]/40 dark:text-[#ddd3d2]/40" />
+            <input
+              type="text"
+              value={customerSearch}
+              onChange={(event) => setCustomerSearch(event.target.value)}
+              placeholder="Search customers..."
+              className="w-64 rounded-xl border border-[#071a3d]/15 bg-white/80 pl-9 pr-3 py-2 text-xs text-[#071a3d] outline-none transition focus:border-[#c78c06] focus:ring-4 focus:ring-[#c78c06]/15 dark:border-[#c78c06]/25 dark:bg-[#0f1826] dark:text-white"
+            />
+          </div>
+        }
+      />
+
+      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        {[
+          { label: 'Customers', value: customerStats.length.toLocaleString('en-IN') },
+          { label: 'Total Revenue', value: formatAmount(totalCustomerRevenue) },
+          {
+            label: 'Avg. Revenue / Customer',
+            value:
+              customerStats.length > 0
+                ? formatAmount(totalCustomerRevenue / customerStats.length)
+                : '—',
+          },
+          { label: 'Top Customer', value: customerStats[0]?.name ?? '—' },
+        ].map((item) => (
+          <div
+            key={item.label}
+            className="group relative overflow-hidden rounded-2xl border border-[#071a3d]/10 bg-white/80 p-4 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-xl dark:border-[#c78c06]/20 dark:bg-[#131e2e]"
+          >
+            <p className="text-xs font-semibold text-[#071a3d]/70 dark:text-[#ddd3d2]/70">{item.label}</p>
+            <p className="mt-3 text-lg font-extrabold font-mono tracking-tight text-[#071a3d] dark:text-white truncate">
+              {item.value}
+            </p>
+          </div>
+        ))}
+      </section>
+
+      <div className="relative overflow-hidden rounded-3xl border border-[#071a3d]/10 bg-white/80 p-5 shadow-[0_12px_40px_-24px_rgba(7,26,61,0.4)] backdrop-blur-sm transition-all duration-300 hover:shadow-[0_18px_50px_-24px_rgba(7,26,61,0.5)] dark:border-[#c78c06]/20 dark:bg-[#131e2e] overflow-x-auto">
+        <table className="w-full text-left">
+          <thead>
+            <tr className="border-b border-[#071a3d]/10 dark:border-white/10">
+              <th className="py-3 px-3 text-xs font-bold">Customer</th>
+              <th className="py-3 px-3 text-xs font-bold text-right">Orders</th>
+              <th className="py-3 px-3 text-xs font-bold text-right">Revenue</th>
+              <th className="py-3 px-3 text-xs font-bold">Last Order</th>
+            </tr>
+          </thead>
+          <tbody>
+            {filteredCustomers.map((customer) => (
+              <tr key={customer.name} className="border-b border-[#071a3d]/5 dark:border-white/5">
+                <td className="py-3 px-3 text-sm font-semibold">{customer.name}</td>
+                <td className="py-3 px-3 text-sm text-right">{customer.orders.toLocaleString('en-IN')}</td>
+                <td className="py-3 px-3 text-sm text-right font-mono">{formatAmount(customer.revenue)}</td>
+                <td className="py-3 px-3 text-sm">{customer.lastOrder ? customer.lastOrder.slice(0, 10) : '—'}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+
+        {filteredCustomers.length === 0 && (
+          <p className="text-sm text-center py-8 text-[#071a3d]/60 dark:text-[#ddd3d2]/60">
+            {customerStats.length === 0
+              ? 'No customer data available. Upload an orders file in the Assistant.'
+              : 'No customers match your search.'}
+          </p>
+        )}
+      </div>
+    </div>
+  )
+
+  const reportsWorkspace = (
+    <div className="space-y-5">
+      <WorkspaceHeader
+        icon={<FileText className="size-6" />}
+        title="Reports"
+        subtitle="Generate and download summaries of the currently loaded dataset."
+      />
+
+      <div className="rounded-3xl border border-[#071a3d]/10 bg-white/80 p-5 shadow-[0_12px_40px_-24px_rgba(7,26,61,0.4)] dark:border-[#c78c06]/20 dark:bg-[#131e2e]">
+        <div className="flex flex-wrap gap-3">
+          <button
+            type="button"
+            onClick={handleExportReport}
+            disabled={isExporting}
+            className="inline-flex items-center gap-2 rounded-xl bg-[#071a3d] text-white dark:bg-[#c78c06] dark:text-black px-4 py-2 text-xs font-bold hover:bg-[#ffee8c] hover:text-[#071a3d] dark:hover:bg-[#ffee8c] transition disabled:opacity-60"
+          >
+            <Download className="size-3.5" />
+            {isExporting ? 'Generating...' : 'Export KPI Report'}
+          </button>
+          <button
+            type="button"
+            onClick={handleExportColumns}
+            className="inline-flex items-center gap-2 rounded-xl border border-[#071a3d]/20 dark:border-[#c78c06]/30 px-4 py-2 text-xs font-bold text-[#071a3d] dark:text-[#ddd3d2] hover:bg-[#ffee8c] dark:hover:bg-[#c78c06] dark:hover:text-black transition"
+          >
+            <FileText className="size-3.5" />
+            Export Column Profile
+          </button>
+        </div>
+
+        {!dashboardData && (
+          <p className="text-xs text-[#071a3d]/50 dark:text-[#ddd3d2]/50 mt-3">
+            Upload a file in the Assistant to populate these reports.
+          </p>
+        )}
+      </div>
+
+      <section className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div className="relative overflow-hidden rounded-3xl border border-[#071a3d]/10 bg-white/80 p-5 shadow-[0_12px_40px_-24px_rgba(7,26,61,0.4)] backdrop-blur-sm transition-all duration-300 hover:shadow-[0_18px_50px_-24px_rgba(7,26,61,0.5)] dark:border-[#c78c06]/20 dark:bg-[#131e2e]">
+          <h3 className="text-sm font-bold text-[#071a3d] dark:text-white">KPI Snapshot</h3>
+          <div className="mt-3 divide-y divide-[#071a3d]/10 dark:divide-white/10">
+            {overviewKpis.map((item) => (
+              <div key={item.label} className="flex items-center justify-between py-2.5 text-xs">
+                <span className="font-semibold text-[#071a3d]/70 dark:text-[#ddd3d2]/70">{item.label}</span>
+                <span className="font-mono font-bold text-[#071a3d] dark:text-white">{item.value ?? '—'}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="relative overflow-hidden rounded-3xl border border-[#071a3d]/10 bg-white/80 p-5 shadow-[0_12px_40px_-24px_rgba(7,26,61,0.4)] backdrop-blur-sm transition-all duration-300 hover:shadow-[0_18px_50px_-24px_rgba(7,26,61,0.5)] dark:border-[#c78c06]/20 dark:bg-[#131e2e]">
+          <h3 className="text-sm font-bold text-[#071a3d] dark:text-white">Generated Insights</h3>
+          <ul className="mt-3 space-y-2.5 max-h-56 overflow-y-auto pr-1">
+            {overviewInsights.length > 0 ? (
+              overviewInsights.map((insight, index) => (
+                <li key={index} className="flex gap-2 text-xs text-[#071a3d]/80 dark:text-[#ddd3d2]/80">
+                  <span className="mt-1 size-1.5 rounded-full bg-[#c78c06] shrink-0" />
+                  <span>{insight}</span>
+                </li>
+              ))
+            ) : (
+              <li className="text-xs text-[#071a3d]/50 dark:text-[#ddd3d2]/50">No insights generated yet.</li>
+            )}
+          </ul>
+        </div>
+      </section>
+
+      <div className="relative overflow-hidden rounded-3xl border border-[#071a3d]/10 bg-white/80 p-5 shadow-[0_12px_40px_-24px_rgba(7,26,61,0.4)] backdrop-blur-sm transition-all duration-300 hover:shadow-[0_18px_50px_-24px_rgba(7,26,61,0.5)] dark:border-[#c78c06]/20 dark:bg-[#131e2e] overflow-x-auto">
+        <h3 className="text-sm font-bold text-[#071a3d] dark:text-white">Column Profile</h3>
+        <table className="w-full text-left mt-3">
+          <thead>
+            <tr className="border-b border-[#071a3d]/10 dark:border-white/10">
+              <th className="py-2.5 px-3 text-xs font-bold">Column</th>
+              <th className="py-2.5 px-3 text-xs font-bold">Type</th>
+              <th className="py-2.5 px-3 text-xs font-bold text-right">Non-empty</th>
+              <th className="py-2.5 px-3 text-xs font-bold text-right">Unique</th>
+              <th className="py-2.5 px-3 text-xs font-bold text-right">Numeric</th>
+            </tr>
+          </thead>
+          <tbody>
+            {columnProfile.map((column, index) => (
+              <tr key={index} className="border-b border-[#071a3d]/5 dark:border-white/5">
+                <td className="py-2.5 px-3 text-sm font-semibold">{String(column.name ?? '')}</td>
+                <td className="py-2.5 px-3 text-sm">{String(column.data_type ?? '')}</td>
+                <td className="py-2.5 px-3 text-sm text-right">{String(column.non_empty_count ?? '')}</td>
+                <td className="py-2.5 px-3 text-sm text-right">{String(column.unique_count ?? '')}</td>
+                <td className="py-2.5 px-3 text-sm text-right">{String(column.numeric_count ?? '')}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+
+        {columnProfile.length === 0 && (
+          <p className="text-sm text-center py-8 text-[#071a3d]/60 dark:text-[#ddd3d2]/60">
+            No column profile available. Upload a file in the Assistant.
+          </p>
+        )}
+      </div>
+    </div>
+  )
+
+  const profileFields = [
+    { key: 'firstName', label: 'First Name' },
+    { key: 'lastName', label: 'Last Name' },
+    { key: 'gender', label: 'Gender' },
+    { key: 'country', label: 'Country' },
+  ] as const
+
+  const handleSaveProfile = () => {
+    if (!user) return
+
+    setAuthenticatedUser({
+      ...user,
+      firstName: profileForm.firstName.trim() || user.firstName,
+      lastName: profileForm.lastName.trim() || user.lastName,
+      gender: profileForm.gender.trim() || user.gender,
+      country: profileForm.country.trim() || user.country,
+    })
+
+    setIsEditingProfile(false)
+    setProfileNotice('Profile saved successfully.')
+  }
+
+  const settingsWorkspace = (
+    <div className="space-y-5">
+      <div className="relative overflow-hidden rounded-3xl border border-[#071a3d]/10 bg-gradient-to-br from-white via-[#fffdf3] to-[#fff6ce] p-6 sm:p-8 shadow-[0_18px_50px_-24px_rgba(7,26,61,0.45)] dark:border-[#c78c06]/25 dark:from-[#132033] dark:via-[#101a29] dark:to-[#0c1420]">
+        <div className="pointer-events-none absolute -right-20 -top-24 size-64 rounded-full bg-[#c78c06]/15 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-24 left-1/3 size-56 rounded-full bg-[#071a3d]/10 blur-3xl dark:bg-[#c78c06]/10" />
+
+        <div className="relative flex flex-col items-center gap-4 text-center">
+          <div className="relative">
+            <div className="grid size-24 sm:size-28 place-items-center rounded-full bg-gradient-to-br from-[#071a3d] to-[#22446f] text-4xl sm:text-5xl font-extrabold text-[#ffee8c] shadow-2xl ring-4 ring-white/80 dark:from-[#c78c06] dark:to-[#e7b019] dark:text-black dark:ring-[#c78c06]/20">
+              {(profileForm.firstName || user?.firstName || 'U').charAt(0).toUpperCase()}
+            </div>
+            {user && (
+              <button
+                type="button"
+                onClick={() => {
+                  setIsEditingProfile((value) => !value)
+                  setProfileNotice('')
+                }}
+                title={isEditingProfile ? 'Cancel editing' : 'Edit profile'}
+                className="absolute -bottom-1 -right-1 grid size-9 place-items-center rounded-full border border-[#071a3d]/15 bg-white text-[#071a3d] shadow-lg transition hover:scale-105 hover:bg-[#ffee8c] dark:border-[#c78c06]/40 dark:bg-[#22333b] dark:text-[#c78c06] dark:hover:bg-[#c78c06] dark:hover:text-black"
+              >
+                {isEditingProfile ? <X className="size-4" /> : <Pencil className="size-4" />}
+              </button>
+            )}
+          </div>
+
+          <div>
+            <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight text-[#071a3d] dark:text-white">
+              {user
+                ? `${profileForm.firstName || user.firstName} ${profileForm.lastName || user.lastName}`.trim()
+                : 'Guest'}
+            </h2>
+            <p className="mt-1 font-mono text-sm text-[#071a3d]/70 dark:text-[#ddd3d2]/70">
+              {user?.email ?? 'Sign in to manage your profile'}
+            </p>
+          </div>
+        </div>
+      </div>
+
+        {user ? (
+          <div className="rounded-3xl border border-[#071a3d]/10 bg-white/80 p-5 sm:p-6 shadow-[0_12px_40px_-24px_rgba(7,26,61,0.4)] backdrop-blur-sm dark:border-[#c78c06]/20 dark:bg-[#131e2e]">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 className="text-sm font-bold text-[#071a3d] dark:text-white">Profile details</h3>
+                <p className="mt-0.5 text-xs text-[#071a3d]/60 dark:text-[#ddd3d2]/70">
+                  {isEditingProfile ? 'Update your details and save.' : 'Your account information.'}
+                </p>
+              </div>
+              {!isEditingProfile && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsEditingProfile(true)
+                    setProfileNotice('')
+                  }}
+                  className="inline-flex items-center gap-2 rounded-xl border border-[#071a3d]/20 px-4 py-2 text-xs font-bold text-[#071a3d] transition hover:bg-[#ffee8c] dark:border-[#c78c06]/30 dark:text-[#ddd3d2] dark:hover:bg-[#c78c06] dark:hover:text-black"
+                >
+                  <Pencil className="size-3.5" />
+                  Edit
+                </button>
+              )}
+            </div>
+
+            {isEditingProfile ? (
+            <div className="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <label className="text-xs font-semibold text-[#071a3d]/70 dark:text-[#ddd3d2]/70">
+                First Name
+                <input
+                  type="text"
+                  value={profileForm.firstName}
+                  onChange={(event) =>
+                    setProfileForm((prev) => ({ ...prev, firstName: event.target.value }))
+                  }
+                  className="mt-1 w-full rounded-xl border border-[#071a3d]/15 bg-white/90 px-3.5 py-2.5 text-xs font-medium text-[#071a3d] outline-none transition focus:border-[#c78c06] focus:ring-4 focus:ring-[#c78c06]/15 dark:border-[#c78c06]/25 dark:bg-[#0f1826] dark:text-white"
+                />
+              </label>
+
+              <label className="text-xs font-semibold text-[#071a3d]/70 dark:text-[#ddd3d2]/70">
+                Last Name
+                <input
+                  type="text"
+                  value={profileForm.lastName}
+                  onChange={(event) =>
+                    setProfileForm((prev) => ({ ...prev, lastName: event.target.value }))
+                  }
+                  className="mt-1 w-full rounded-xl border border-[#071a3d]/15 bg-white/90 px-3.5 py-2.5 text-xs font-medium text-[#071a3d] outline-none transition focus:border-[#c78c06] focus:ring-4 focus:ring-[#c78c06]/15 dark:border-[#c78c06]/25 dark:bg-[#0f1826] dark:text-white"
+                />
+              </label>
+
+              <label className="text-xs font-semibold text-[#071a3d]/70 dark:text-[#ddd3d2]/70">
+                Gender
+                <input
+                  type="text"
+                  value={profileForm.gender}
+                  onChange={(event) =>
+                    setProfileForm((prev) => ({ ...prev, gender: event.target.value }))
+                  }
+                  className="mt-1 w-full rounded-xl border border-[#071a3d]/15 bg-white/90 px-3.5 py-2.5 text-xs font-medium text-[#071a3d] outline-none transition focus:border-[#c78c06] focus:ring-4 focus:ring-[#c78c06]/15 dark:border-[#c78c06]/25 dark:bg-[#0f1826] dark:text-white"
+                />
+              </label>
+
+              <label className="text-xs font-semibold text-[#071a3d]/70 dark:text-[#ddd3d2]/70">
+                Country
+                <input
+                  type="text"
+                  value={profileForm.country}
+                  onChange={(event) =>
+                    setProfileForm((prev) => ({ ...prev, country: event.target.value }))
+                  }
+                  className="mt-1 w-full rounded-xl border border-[#071a3d]/15 bg-white/90 px-3.5 py-2.5 text-xs font-medium text-[#071a3d] outline-none transition focus:border-[#c78c06] focus:ring-4 focus:ring-[#c78c06]/15 dark:border-[#c78c06]/25 dark:bg-[#0f1826] dark:text-white"
+                />
+              </label>
+            </div>
+            ) : (
+              <div className="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {profileFields.map(({ key, label }) => (
+                  <div
+                    key={key}
+                    className="rounded-2xl border border-[#071a3d]/10 bg-[#fdf7d3]/50 px-4 py-3 dark:border-[#c78c06]/20 dark:bg-[#0f1826]"
+                  >
+                    <p className="text-[10px] font-bold uppercase tracking-wide text-[#071a3d]/50 dark:text-[#ddd3d2]/60">
+                      {label}
+                    </p>
+                    <p className="mt-1 truncate text-sm font-bold text-[#071a3d] dark:text-white">
+                      {profileForm[key] || '—'}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {isEditingProfile && (
+              <div className="mt-5 flex flex-wrap items-center gap-3">
+                <button
+                  type="button"
+                  onClick={handleSaveProfile}
+                  className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#071a3d] to-[#1e3a66] px-5 py-2.5 text-xs font-bold text-white shadow-lg shadow-[#071a3d]/20 transition hover:-translate-y-0.5 hover:shadow-xl dark:from-[#c78c06] dark:to-[#e0a51a] dark:text-black dark:shadow-[#c78c06]/20"
+                >
+                  <Check className="size-4" />
+                  Save Changes
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsEditingProfile(false)}
+                  className="rounded-xl border border-[#071a3d]/20 px-5 py-2.5 text-xs font-bold text-[#071a3d] transition hover:bg-[#ffee8c] dark:border-[#c78c06]/30 dark:text-[#ddd3d2] dark:hover:bg-[#22333b]"
+                >
+                  Cancel
+                </button>
+              </div>
+            )}
+
+            {profileNotice && (
+              <p className="mt-4 text-xs font-bold text-emerald-600 dark:text-emerald-400">
+                {profileNotice}
+              </p>
+            )}
+          </div>
+        ) : (
+          <div className="rounded-3xl border border-[#071a3d]/10 bg-white/80 p-6 text-center shadow-[0_12px_40px_-24px_rgba(7,26,61,0.4)] backdrop-blur-sm dark:border-[#c78c06]/20 dark:bg-[#131e2e]">
+            <p className="text-sm font-semibold text-[#071a3d] dark:text-[#ddd3d2]">
+              You are not signed in.
+            </p>
+            <p className="mt-1 text-xs text-[#071a3d]/60 dark:text-[#ddd3d2]/70">
+              Sign in to view and edit your profile details.
+            </p>
+            <button
+              type="button"
+              onClick={() => openAuthModal('login')}
+              className="mt-4 rounded-xl bg-[#071a3d] text-white dark:bg-[#c78c06] dark:text-black px-5 py-2.5 text-xs font-bold shadow-md transition hover:-translate-y-0.5 hover:shadow-lg"
+            >
+              Sign In
+            </button>
+          </div>
+        )}
+      </div>
+  )
+
   return (
-    <div className="min-h-screen bg-[#fdf7d3] text-[#071a3d] dark:bg-black dark:text-[#ddd3d2] font-sans flex flex-col md:flex-row overflow-x-hidden selection:bg-[#ffee8c] selection:text-[#071a3d] transition-colors duration-300">
+    <div className="min-h-screen bg-[#fdf7d3] text-[#071a3d] dark:bg-[#070f1c] dark:text-[#ddd3d2] font-sans flex flex-col md:flex-row overflow-x-hidden selection:bg-[#ffee8c] selection:text-[#071a3d] transition-colors duration-300">
       
       {/* ========================================== */}
       {/* DESKTOP COLLAPSIBLE SIDEBAR                */}
       {/* ========================================== */}
-      <aside className={`hidden md:flex ${sidebarCollapsed ? 'w-20' : 'w-64'} border-r border-[#071a3d]/15 bg-white/95 dark:bg-[#121c2b] dark:border-[#c78c06]/30 flex-col justify-between shrink-0 p-3.5 sticky top-0 h-screen z-40 shadow-lg transition-all duration-300`}>
-        <div className="space-y-5">
+      <aside className={`hidden md:flex ${sidebarCollapsed ? 'w-20' : 'w-64'} border-r border-[#071a3d]/10 bg-gradient-to-b from-white via-[#fffdf5] to-[#fff7d9] dark:from-[#0f1d31] dark:via-[#0b1728] dark:to-[#081221] dark:border-[#c78c06]/20 flex-col shrink-0 self-stretch min-h-screen z-40 shadow-[0_0_40px_-20px_rgba(7,26,61,0.4)] transition-all duration-300`}>
+        <div className="sticky top-0 flex h-screen max-h-screen flex-col justify-between overflow-hidden p-3.5">
+        <div className="space-y-5 flex flex-col flex-1 min-h-0">
           {/* Logo & Toggle Hide Button */}
           <div className="flex items-center justify-between border-b border-[#071a3d]/10 dark:border-[#c78c06]/20 pb-3">
             {!sidebarCollapsed ? (
@@ -398,7 +1239,7 @@ setAllOrders(
           </div>
 
           {/* Navigation Links */}
-          <nav className="space-y-1">
+          <nav className="space-y-1 overflow-y-auto min-h-0 pr-1">
             {sidebarNavItems.map((item) => {
               const Icon = item.icon
               const isActive = activeNav === item.name
@@ -412,7 +1253,7 @@ setAllOrders(
                     sidebarCollapsed ? 'justify-center' : ''
                   } ${
                     isActive
-                      ? 'bg-[#071a3d] text-white shadow-md dark:bg-[#c78c06] dark:text-black font-bold'
+                      ? 'bg-gradient-to-r from-[#071a3d] to-[#1e3a66] text-white shadow-lg shadow-[#071a3d]/25 dark:from-[#c78c06] dark:to-[#e0a51a] dark:text-black font-bold'
                       : 'text-[#071a3d]/70 hover:bg-[#ffee8c]/60 hover:text-[#071a3d] dark:text-[#ddd3d2]/70 dark:hover:bg-[#22333b] dark:hover:text-white'
                   }`}
                 >
@@ -491,6 +1332,7 @@ setAllOrders(
             </div>
           )}
         </div>
+        </div>
       </aside>
 
       {/* ========================================== */}
@@ -529,7 +1371,7 @@ setAllOrders(
                   <X className="size-5" />
                 </button>
               </div>
-              <nav className="space-y-1">
+              <nav className="space-y-1 overflow-y-auto min-h-0 pr-1">
                 {sidebarNavItems.map((item) => {
                   const Icon = item.icon
                   const isActive = activeNav === item.name
@@ -543,7 +1385,7 @@ setAllOrders(
                       }}
                       className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold ${
                         isActive
-                          ? 'bg-[#071a3d] text-white dark:bg-[#c78c06] dark:text-black font-bold'
+                          ? 'bg-gradient-to-r from-[#071a3d] to-[#1e3a66] text-white shadow-lg shadow-[#071a3d]/25 dark:from-[#c78c06] dark:to-[#e0a51a] dark:text-black font-bold'
                           : 'text-[#071a3d]/70 dark:text-[#ddd3d2]/70'
                       }`}
                     >
@@ -643,7 +1485,7 @@ setAllOrders(
             <button
               type="button"
               onClick={() => alert('Filter options opening...')}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[#071a3d]/20 bg-white px-3.5 py-2 text-xs text-[#071a3d] font-semibold hover:bg-[#ffee8c] dark:border-[#c78c06]/30 dark:bg-[#1a2738] dark:text-[#ddd3d2] dark:hover:bg-[#22333b] transition shadow-xs"
+              className={`inline-flex items-center gap-1.5 rounded-xl border border-[#071a3d]/20 bg-white px-3.5 py-2 text-xs text-[#071a3d] font-semibold hover:bg-[#ffee8c] dark:border-[#c78c06]/30 dark:bg-[#1a2738] dark:text-[#ddd3d2] dark:hover:bg-[#22333b] transition shadow-xs ${activeNav === 'Settings' ? 'hidden' : ''}`}
             >
               <Filter className="size-3.5 text-[#071a3d] dark:text-[#c78c06]" />
               <span>Filter</span>
@@ -653,7 +1495,7 @@ setAllOrders(
               type="button"
               onClick={handleExportReport}
               disabled={isExporting}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#071a3d] text-white border border-[#071a3d] px-4 py-2 text-xs font-bold hover:bg-[#ffee8c] hover:text-[#071a3d] dark:bg-[#c78c06] dark:border-[#c78c06] dark:text-black dark:hover:bg-[#ffee8c] transition-all shadow-md disabled:opacity-75"
+              className={`inline-flex items-center gap-1.5 rounded-xl bg-[#071a3d] text-white border border-[#071a3d] px-4 py-2 text-xs font-bold hover:bg-[#ffee8c] hover:text-[#071a3d] dark:bg-[#c78c06] dark:border-[#c78c06] dark:text-black dark:hover:bg-[#ffee8c] transition-all shadow-md disabled:opacity-75 ${activeNav === 'Settings' ? 'hidden' : ''}`}
             >
               {isExporting ? (
                 <RefreshCw className="size-3.5 animate-spin" />
@@ -666,7 +1508,7 @@ setAllOrders(
         </header>
 
         {/* Standalone Full-Width AI Search Bar */}
-        <div className="space-y-1.5">
+        <div className={activeNav === 'Settings' ? 'hidden' : 'space-y-1.5'}>
           <div className="relative w-full flex items-center">
             {/* Hidden File Input for Search Bar */}
             <input
@@ -780,7 +1622,7 @@ setAllOrders(
           <>
             {/* ROW 1: 5 TOP KPI CARDS */}
             <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-              <div className="rounded-2xl bg-white/90 dark:bg-[#192434] border border-[#ffee8c] dark:border-[#c78c06]/30 p-4 shadow-sm flex flex-col justify-between">
+              <div className="group relative overflow-hidden rounded-2xl border border-[#071a3d]/10 bg-white/80 p-4 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-xl dark:border-[#c78c06]/20 dark:bg-[#131e2e] flex flex-col justify-between">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-semibold text-[#071a3d]/70 dark:text-[#ddd3d2]/70">Total Sales</span>
                   <div className="p-2 rounded-xl bg-[#071a3d]/10 text-[#071a3d] dark:bg-[#c78c06]/20 dark:text-[#c78c06]">
@@ -797,7 +1639,7 @@ setAllOrders(
                 </div>
               </div>
 
-              <div className="rounded-2xl bg-white/90 dark:bg-[#192434] border border-[#ffee8c] dark:border-[#c78c06]/30 p-4 shadow-sm flex flex-col justify-between">
+              <div className="group relative overflow-hidden rounded-2xl border border-[#071a3d]/10 bg-white/80 p-4 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-xl dark:border-[#c78c06]/20 dark:bg-[#131e2e] flex flex-col justify-between">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-semibold text-[#071a3d]/70 dark:text-[#ddd3d2]/70">Orders</span>
                   <div className="p-2 rounded-xl bg-[#071a3d]/10 text-[#071a3d] dark:bg-[#c78c06]/20 dark:text-[#c78c06]">
@@ -814,7 +1656,7 @@ setAllOrders(
                 </div>
               </div>
 
-              <div className="rounded-2xl bg-white/90 dark:bg-[#192434] border border-[#ffee8c] dark:border-[#c78c06]/30 p-4 shadow-sm flex flex-col justify-between">
+              <div className="group relative overflow-hidden rounded-2xl border border-[#071a3d]/10 bg-white/80 p-4 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-xl dark:border-[#c78c06]/20 dark:bg-[#131e2e] flex flex-col justify-between">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-semibold text-[#071a3d]/70 dark:text-[#ddd3d2]/70">New Customers</span>
                   <div className="p-2 rounded-xl bg-[#071a3d]/10 text-[#071a3d] dark:bg-[#c78c06]/20 dark:text-[#c78c06]">
@@ -831,7 +1673,7 @@ setAllOrders(
                 </div>
               </div>
 
-              <div className="rounded-2xl bg-white/90 dark:bg-[#192434] border border-[#ffee8c] dark:border-[#c78c06]/30 p-4 shadow-sm flex flex-col justify-between">
+              <div className="group relative overflow-hidden rounded-2xl border border-[#071a3d]/10 bg-white/80 p-4 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-xl dark:border-[#c78c06]/20 dark:bg-[#131e2e] flex flex-col justify-between">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-semibold text-[#071a3d]/70 dark:text-[#ddd3d2]/70">Avg. Order Value</span>
                   <div className="p-2 rounded-xl bg-[#071a3d]/10 text-[#071a3d] dark:bg-[#c78c06]/20 dark:text-[#c78c06]">
@@ -848,7 +1690,7 @@ setAllOrders(
                 </div>
               </div>
 
-              <div className="rounded-2xl bg-white/90 dark:bg-[#192434] border border-[#ffee8c] dark:border-[#c78c06]/30 p-4 shadow-sm flex flex-col justify-between">
+              <div className="group relative overflow-hidden rounded-2xl border border-[#071a3d]/10 bg-white/80 p-4 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-xl dark:border-[#c78c06]/20 dark:bg-[#131e2e] flex flex-col justify-between">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-semibold text-[#071a3d]/70 dark:text-[#ddd3d2]/70">Conversion Rate</span>
                   <div className="p-2 rounded-xl bg-[#071a3d]/10 text-[#071a3d] dark:bg-[#c78c06]/20 dark:text-[#c78c06]">
@@ -868,7 +1710,7 @@ setAllOrders(
 
             {/* ROW 2: 3 DATA VISUALIZATIONS */}
             <section className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-              <div className="lg:col-span-5 bg-white/90 dark:bg-[#192434] rounded-2xl p-5 border border-[#ffee8c] dark:border-[#c78c06]/30 shadow-md flex flex-col justify-between min-h-[250px]">
+              <div className="lg:col-span-5 bg-white/80 dark:bg-[#131e2e] rounded-3xl p-5 border border-[#071a3d]/10 dark:border-[#c78c06]/20 shadow-[0_12px_40px_-24px_rgba(7,26,61,0.4)] flex flex-col justify-between min-h-[250px]">
                 <div className="flex items-center justify-between mb-3">
                   <div>
                     <h3 className="text-sm font-bold text-[#071a3d] dark:text-white">Sales Overview</h3>
@@ -1012,7 +1854,7 @@ setAllOrders(
                 </div>
               </div>
 
-              <div className="lg:col-span-3 bg-white/90 dark:bg-[#192434] rounded-2xl p-5 border border-[#ffee8c] dark:border-[#c78c06]/30 shadow-md flex flex-col justify-between min-h-[250px]">
+              <div className="lg:col-span-3 bg-white/80 dark:bg-[#131e2e] rounded-3xl p-5 border border-[#071a3d]/10 dark:border-[#c78c06]/20 shadow-[0_12px_40px_-24px_rgba(7,26,61,0.4)] flex flex-col justify-between min-h-[250px]">
                 <div className="flex items-center justify-between mb-2">
                   <h3 className="text-sm font-bold text-[#071a3d] dark:text-white">Sales by Channel</h3>
                   <HelpCircle className="size-3.5 text-[#071a3d]/40 dark:text-[#ddd3d2]/40 cursor-pointer" />
@@ -1032,7 +1874,7 @@ setAllOrders(
                 </p>
               </div>
 
-              <div className="lg:col-span-4 bg-white/90 dark:bg-[#192434] rounded-2xl p-5 border border-[#ffee8c] dark:border-[#c78c06]/30 shadow-md flex flex-col justify-between min-h-[250px]">
+              <div className="lg:col-span-4 bg-white/80 dark:bg-[#131e2e] rounded-3xl p-5 border border-[#071a3d]/10 dark:border-[#c78c06]/20 shadow-[0_12px_40px_-24px_rgba(7,26,61,0.4)] flex flex-col justify-between min-h-[250px]">
                 <div className="flex items-center justify-between mb-2">
                   <h3 className="text-sm font-bold text-[#071a3d] dark:text-white">Sales by Region</h3>
                   <Globe className="size-4 text-[#071a3d]/60 dark:text-[#c78c06]" />
@@ -1082,7 +1924,7 @@ setAllOrders(
 
             {/* ROW 3: 3 CONTENT PANELS */}
             <section className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-              <div className="lg:col-span-4 bg-white/90 dark:bg-[#192434] rounded-2xl p-5 border border-[#ffee8c] dark:border-[#c78c06]/30 shadow-md flex flex-col justify-between">
+              <div className="lg:col-span-4 bg-white/80 dark:bg-[#131e2e] rounded-3xl p-5 border border-[#071a3d]/10 dark:border-[#c78c06]/20 shadow-[0_12px_40px_-24px_rgba(7,26,61,0.4)] flex flex-col justify-between">
                 <div>
                   <div className="flex items-center justify-between mb-4">
                     <h3 className="text-sm font-bold text-[#071a3d] dark:text-white">Top Products</h3>
@@ -1141,7 +1983,7 @@ setAllOrders(
                 </button>
               </div>
 
-              <div className="lg:col-span-5 bg-white/90 dark:bg-[#192434] rounded-2xl p-5 border border-[#ffee8c] dark:border-[#c78c06]/30 shadow-md flex flex-col justify-between">
+              <div className="lg:col-span-5 bg-white/80 dark:bg-[#131e2e] rounded-3xl p-5 border border-[#071a3d]/10 dark:border-[#c78c06]/20 shadow-[0_12px_40px_-24px_rgba(7,26,61,0.4)] flex flex-col justify-between">
                 <div>
                   <div className="flex items-center justify-between mb-4">
                     <h3 className="text-sm font-bold text-[#071a3d] dark:text-white">Recent Orders</h3>
@@ -1205,7 +2047,7 @@ setAllOrders(
                 </button>
               </div>
 
-              <div className="lg:col-span-3 bg-white/90 dark:bg-[#192434] rounded-2xl p-5 border border-[#ffee8c] dark:border-[#c78c06]/30 shadow-md flex flex-col justify-between">
+              <div className="lg:col-span-3 bg-white/80 dark:bg-[#131e2e] rounded-3xl p-5 border border-[#071a3d]/10 dark:border-[#c78c06]/20 shadow-[0_12px_40px_-24px_rgba(7,26,61,0.4)] flex flex-col justify-between">
                 <div>
                   <div className="flex items-center justify-between mb-2">
                     <h3 className="text-sm font-bold text-[#071a3d] dark:text-white">Sales Target</h3>
@@ -1237,7 +2079,7 @@ setAllOrders(
           {/* Sub-pages for Overview, Sales, Leads, Customers, Products, Reports, Calendar, Settings */}
         
           {activeNav === 'Products' ? (
-  <div className="bg-white/90 dark:bg-[#192434] rounded-2xl p-8 border border-[#ffee8c] dark:border-[#c78c06]/30 shadow-md min-h-[500px]">
+  <div className="bg-white/80 dark:bg-[#131e2e] rounded-3xl p-8 border border-[#071a3d]/10 dark:border-[#c78c06]/20 shadow-[0_12px_40px_-24px_rgba(7,26,61,0.4)] min-h-[500px]">
     <h2 className="text-xl font-bold text-[#071a3d] dark:text-white">
       Products Workspace
     </h2>
@@ -1379,7 +2221,7 @@ setAllOrders(
     </div>
   </div>
                     ) : activeNav === 'Orders' ? (
-  <div className="bg-white/90 dark:bg-[#192434] rounded-2xl p-8 border border-[#ffee8c] dark:border-[#c78c06]/30 shadow-md min-h-[500px]">
+  <div className="bg-white/80 dark:bg-[#131e2e] rounded-3xl p-8 border border-[#071a3d]/10 dark:border-[#c78c06]/20 shadow-[0_12px_40px_-24px_rgba(7,26,61,0.4)] min-h-[500px]">
     <h2 className="text-xl font-bold text-[#071a3d] dark:text-white">
       Orders Workspace
     </h2>
@@ -1462,8 +2304,18 @@ setAllOrders(
       )}
     </div>
   </div>
+) : activeNav === 'Overview' ? (
+  overviewWorkspace
+) : activeNav === 'Sales' ? (
+  salesWorkspace
+) : activeNav === 'Customers' ? (
+  customersWorkspace
+) : activeNav === 'Reports' ? (
+  reportsWorkspace
+) : activeNav === 'Settings' ? (
+  settingsWorkspace
 ) : (
-  <div className="bg-white/90 dark:bg-[#192434] rounded-2xl p-8 border border-[#ffee8c] dark:border-[#c78c06]/30 shadow-md min-h-[500px] flex flex-col items-center justify-center text-center">
+  <div className="bg-white/80 dark:bg-[#131e2e] rounded-3xl p-8 border border-[#071a3d]/10 dark:border-[#c78c06]/20 shadow-[0_12px_40px_-24px_rgba(7,26,61,0.4)] min-h-[500px] flex flex-col items-center justify-center text-center">
             <div className="size-16 rounded-2xl bg-[#071a3d]/10 text-[#071a3d] dark:bg-[#c78c06]/20 dark:text-[#c78c06] flex items-center justify-center mb-4">
               <BarChart3 className="size-8" />
             </div>

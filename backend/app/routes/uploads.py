@@ -22,7 +22,7 @@ router = APIRouter()
 @router.post("/upload", response_model=UploadResponse, status_code=status.HTTP_201_CREATED)
 def upload_file(
     file: UploadFile = File(...),
-    user_id: UUID = Form(...),
+    user_id: UUID | None = Form(None),
     organization_id: UUID | None = Form(None),
 ):
     try:

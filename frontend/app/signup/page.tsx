@@ -9,7 +9,7 @@ import { SiteFooter } from '@/components/site-footer'
 
 export default function SignUpPage() {
   return (
-    <div className="relative min-h-screen overflow-x-hidden bg-[#ffffff] text-[#071a3d] selection:bg-[#ffee8c] selection:text-[#071a3d] dark:bg-black dark:text-[#ddd3d2] flex flex-col justify-between">
+    <div className="relative min-h-screen overflow-x-hidden bg-[#ffffff] text-[#071a3d] selection:bg-[#ffee8c] selection:text-[#071a3d] dark:bg-[#070f1c] dark:text-[#ddd3d2] flex flex-col justify-between">
       <SiteHeader />
 
       <main className="relative z-10 mx-auto w-full max-w-[1200px] px-6 pt-28 pb-16">

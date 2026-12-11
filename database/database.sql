@@ -100,7 +100,7 @@ CREATE INDEX IF NOT EXISTS idx_password_reset_otps_expires
 
 CREATE TABLE IF NOT EXISTS data_files (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    organization_id UUID NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+    organization_id UUID REFERENCES organizations(id) ON DELETE CASCADE,
     uploaded_by UUID REFERENCES users(id) ON DELETE SET NULL,
     original_filename TEXT NOT NULL,
     storage_key TEXT NOT NULL,

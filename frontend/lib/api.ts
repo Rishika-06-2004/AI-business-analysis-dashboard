@@ -103,6 +103,40 @@ export interface DashboardApiResponse {
             label: string;
             value: number;
         }>;
+        sales_by_region: Array<{
+            region: string;
+            amount: number;
+        }>;
+        top_products: Array<{
+            id: string;
+            name: string;
+            code: string;
+            product_line: string;
+            sales: number;
+            quantity: number;
+        }>;
+        all_products: Array<{
+            id: string;
+            name: string;
+            code: string;
+            product_line: string;
+            sales: number;
+            quantity: number;
+        }>;
+        recent_orders: Array<{
+            id: string;
+            customer: string;
+            date: string;
+            amount: number;
+            status: string;
+        }>;
+        all_orders: Array<{
+            id: string;
+            customer: string;
+            date: string;
+            amount: number;
+            status: string;
+        }>;
         columns: Array<Record<string, unknown>>;
         numeric_summaries: Record<string, unknown>;
         categorical_summaries: Record<string, unknown>;

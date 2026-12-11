@@ -83,8 +83,8 @@ export function SiteHeader() {
       <div
         className={`transition-all duration-500 ${
           scrolled
-            ? 'border-b-2 border-[#071a3d] bg-white/95 dark:bg-black/95 dark:border-[#c78c06] backdrop-blur-2xl shadow-md'
-            : 'border-b-2 border-[#071a3d] bg-white/80 dark:bg-black/80 dark:border-[#c78c06] backdrop-blur-xl shadow-sm'
+            ? 'border-b-2 border-[#071a3d] bg-white/95 dark:bg-[#070f1c]/95 dark:border-[#c78c06] backdrop-blur-2xl shadow-md'
+            : 'border-b-2 border-[#071a3d] bg-white/80 dark:bg-[#070f1c]/80 dark:border-[#c78c06] backdrop-blur-xl shadow-sm'
         }`}
       >
         <div className="mx-auto flex h-16 max-w-[1200px] items-center justify-between px-4 sm:px-6">
