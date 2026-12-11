@@ -1347,7 +1347,7 @@ setAllOrders(
                   title={sidebarCollapsed ? `${user.firstName} ${user.lastName}` : undefined}
                   className="flex flex-1 items-center gap-2.5 overflow-hidden text-left"
                 >
-                  <div className="size-8 rounded-full bg-[#071a3d] text-[#ffee8c] dark:bg-[#c78c06] dark:text-black font-bold flex items-center justify-center text-xs shrink-0 overflow-hidden">
+                  <div className="size-12 rounded-full bg-[#071a3d] text-[#ffee8c] dark:bg-[#c78c06] dark:text-black font-bold flex items-center justify-center text-lg shrink-0 overflow-hidden">
                     {user.avatarUrl ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img src={user.avatarUrl} alt="Profile" className="size-full object-cover" />
@@ -1421,7 +1421,10 @@ setAllOrders(
               )}
             </div>
           ) : (
-            <div className={`space-y-1.5 ${sidebarCollapsed ? 'flex flex-col items-center' : ''}`}>
+            <div className={`space-y-2 ${sidebarCollapsed ? 'flex flex-col items-center' : 'flex flex-col items-center'}`}>
+              <div className="grid size-12 place-items-center rounded-full bg-[#071a3d] text-[#ffee8c] shadow-md dark:bg-[#c78c06] dark:text-black">
+                <Users className="size-5" />
+              </div>
               <button
                 type="button"
                 onClick={() => openAuthModal('signup')}
@@ -1508,9 +1511,19 @@ setAllOrders(
             <div className="border-t border-[#071a3d]/15 dark:border-[#c78c06]/20 pt-3">
               {user ? (
                 <div className="space-y-2">
-                  <div className="p-2.5 rounded-xl bg-[#fdf7d3] dark:bg-[#1a2738] border border-[#071a3d]/10 dark:border-[#c78c06]/30">
-                    <p className="text-xs font-bold text-[#071a3d] dark:text-white">{user.firstName} {user.lastName}</p>
-                    <p className="text-[10px] text-[#071a3d]/60 dark:text-[#ddd3d2]/60 truncate font-mono">{user.email}</p>
+                  <div className="flex items-center gap-3 p-2.5 rounded-xl bg-[#fdf7d3] dark:bg-[#1a2738] border border-[#071a3d]/10 dark:border-[#c78c06]/30">
+                    <div className="size-12 rounded-full bg-[#071a3d] text-[#ffee8c] dark:bg-[#c78c06] dark:text-black font-bold flex items-center justify-center text-lg shrink-0 overflow-hidden">
+                      {user.avatarUrl ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={user.avatarUrl} alt="Profile" className="size-full object-cover" />
+                      ) : (
+                        user.firstName ? user.firstName[0].toUpperCase() : 'U'
+                      )}
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-xs font-bold text-[#071a3d] dark:text-white truncate">{user.firstName} {user.lastName}</p>
+                      <p className="text-[10px] text-[#071a3d]/60 dark:text-[#ddd3d2]/60 truncate font-mono">{user.email}</p>
+                    </div>
                   </div>
                   <button
                     type="button"
@@ -1525,7 +1538,10 @@ setAllOrders(
                   </button>
                 </div>
               ) : (
-                <div className="space-y-2">
+                <div className="flex flex-col items-center space-y-2">
+                  <div className="grid size-12 place-items-center rounded-full bg-[#071a3d] text-[#ffee8c] shadow-md dark:bg-[#c78c06] dark:text-black">
+                    <Users className="size-5" />
+                  </div>
                   <button
                     type="button"
                     onClick={() => {
