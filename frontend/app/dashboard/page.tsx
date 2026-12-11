@@ -6,6 +6,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { ThemeToggle } from '@/components/theme-toggle'
 import { useAuth } from '@/components/auth-provider'
+import { DynamicDashboard } from '@/components/dashboard/dynamic-dashboard'
 import {
   ArrowLeft,
   BarChart3,
@@ -122,19 +123,26 @@ export default function FullDashboardPage() {
       const userName = user ? `${user.firstName} ${user.lastName}` : 'Guest User'
       const userEmail = user ? user.email : 'N/A'
 
+      const kpiRows =
+        showDynamicDashboard && analysis
+          ? analysis.kpis.map((item) => [item.label, `"${item.value}"`])
+          : [
+              ['Total Sales', `"${kpis.totalSales ? kpis.totalSales.value : 'No backend data'}"`],
+              ['Orders Count', `"${kpis.orders ? kpis.orders.value : 'No backend data'}"`],
+              ['New Customers', `"${kpis.customers ? kpis.customers.value : 'No backend data'}"`],
+              ['Avg Order Value', `"${kpis.avgOrderValue ? kpis.avgOrderValue.value : 'No backend data'}"`],
+              ['Conversion Rate', `"${kpis.conversionRate ? kpis.conversionRate.value : 'No backend data'}"`],
+            ]
+
       const reportRows = [
-        ['SalesPro AI Analytics — Exported Report'],
+        [`${analysis?.title ?? 'SalesPro AI Analytics'} — Exported Report`],
         ['Generated At', `"${timestamp}"`],
         ['User Name', `"${userName}"`],
         ['User Email', `"${userEmail}"`],
         ['Active View', `"${activeNav}"`],
         [''],
         ['Metric Category', 'Value / Status'],
-        ['Total Sales', `"${kpis.totalSales ? kpis.totalSales.value : 'No backend data'}"`],
-        ['Orders Count', `"${kpis.orders ? kpis.orders.value : 'No backend data'}"`],
-        ['New Customers', `"${kpis.customers ? kpis.customers.value : 'No backend data'}"`],
-        ['Avg Order Value', `"${kpis.avgOrderValue ? kpis.avgOrderValue.value : 'No backend data'}"`],
-        ['Conversion Rate', `"${kpis.conversionRate ? kpis.conversionRate.value : 'No backend data'}"`],
+        ...kpiRows,
       ]
 
       const csvString = reportRows.map((e) => e.join(',')).join('\n')
@@ -155,6 +163,22 @@ export default function FullDashboardPage() {
   const [dashboardLoading, setDashboardLoading] = useState(false)
   const [dashboardError, setDashboardError] = useState<string | null>(null)
   const uploadedFilename = dashboardData?.dashboard.filename
+
+  // The backend profiles every uploaded file. When the detected dataset is
+  // not sales-like, the Dashboard tab renders the generic, data-driven view.
+  const analysis = dashboardData?.dashboard.analysis ?? null
+  const showDynamicDashboard = Boolean(
+    analysis && analysis.dataset_type !== 'sales'
+  )
+
+  // Non-sales datasets only expose generic sections. If the active tab is a
+  // sales-only workspace (for example after a click before the file loaded),
+  // fall back to the Dashboard instead of rendering sales content.
+  const genericNavItems = ['Dashboard', 'Overview', 'Reports', 'Settings']
+  const currentNav =
+    showDynamicDashboard && !genericNavItems.includes(activeNav)
+      ? 'Dashboard'
+      : activeNav
 
 
 
@@ -430,21 +454,40 @@ setAllOrders(
 });
   const [salesTarget] = useState<{ percentage: number; current: string; target: string; timeframe: string; remaining: string; daysLeft: number } | null>(null)
 
-  const sidebarNavItems = [
-    { name: 'Dashboard', icon: LayoutDashboard },
-    { name: 'Overview', icon: BarChart3 },
-    { name: 'Sales', icon: TrendingUp },
-    { name: 'Customers', icon: Users },
-    { name: 'Products', icon: Package },
-    { name: 'Orders', icon: ShoppingBag },
-    { name: 'Reports', icon: FileText },
-    { name: 'Settings', icon: Settings },
-  ]
+  const sidebarNavItems = showDynamicDashboard
+    ? [
+        { name: 'Dashboard', icon: LayoutDashboard },
+        { name: 'Overview', icon: BarChart3 },
+        { name: 'Reports', icon: FileText },
+        { name: 'Settings', icon: Settings },
+      ]
+    : [
+        { name: 'Dashboard', icon: LayoutDashboard },
+        { name: 'Overview', icon: BarChart3 },
+        { name: 'Sales', icon: TrendingUp },
+        { name: 'Customers', icon: Users },
+        { name: 'Products', icon: Package },
+        { name: 'Orders', icon: ShoppingBag },
+        { name: 'Reports', icon: FileText },
+        { name: 'Settings', icon: Settings },
+      ]
 
   const formatAmount = (value: number) =>
     `₹${value.toLocaleString('en-IN', { maximumFractionDigits: 2 })}`
 
   const overviewInsights = dashboardData?.dashboard.insights ?? []
+
+  const suggestionPrompts = showDynamicDashboard && analysis
+    ? [
+        `Summarize this ${analysis.dataset_type} dataset`,
+        'What are the key insights?',
+        `Explain the ${analysis.table.columns[0] ?? 'first'} column`,
+      ]
+    : [
+        'Show monthly sales performance',
+        'Compare revenue by region',
+        'Analyze churn rate trends',
+      ]
 
   const overviewKpis = [
     { label: 'Total Sales', value: kpis.totalSales?.value },
@@ -453,6 +496,15 @@ setAllOrders(
     { label: 'Avg. Order Value', value: kpis.avgOrderValue?.value },
     { label: 'Conversion Rate', value: kpis.conversionRate?.value },
   ]
+
+  // Reports adapt to the uploaded dataset: non-sales files use the KPIs and
+  // insights generated by the backend profile instead of the sales ones.
+  const reportKpis =
+    showDynamicDashboard && analysis
+      ? analysis.kpis.map((item) => ({ label: item.label, value: item.value }))
+      : overviewKpis
+  const reportInsights =
+    showDynamicDashboard && analysis ? analysis.insights : overviewInsights
 
   const overviewWorkspace = (
     <div className="space-y-5">
@@ -986,7 +1038,7 @@ setAllOrders(
         <div className="relative overflow-hidden rounded-3xl border border-[#071a3d]/10 bg-white/80 p-5 shadow-[0_12px_40px_-24px_rgba(7,26,61,0.4)] backdrop-blur-sm transition-all duration-300 hover:shadow-[0_18px_50px_-24px_rgba(7,26,61,0.5)] dark:border-[#c78c06]/20 dark:bg-[#22333b]">
           <h3 className="text-sm font-bold text-[#071a3d] dark:text-white">KPI Snapshot</h3>
           <div className="mt-3 divide-y divide-[#071a3d]/10 dark:divide-white/10">
-            {overviewKpis.map((item) => (
+            {reportKpis.map((item) => (
               <div key={item.label} className="flex items-center justify-between py-2.5 text-xs">
                 <span className="font-semibold text-[#071a3d]/70 dark:text-[#ddd3d2]/70">{item.label}</span>
                 <span className="font-mono font-bold text-[#071a3d] dark:text-white">{item.value ?? '—'}</span>
@@ -998,8 +1050,8 @@ setAllOrders(
         <div className="relative overflow-hidden rounded-3xl border border-[#071a3d]/10 bg-white/80 p-5 shadow-[0_12px_40px_-24px_rgba(7,26,61,0.4)] backdrop-blur-sm transition-all duration-300 hover:shadow-[0_18px_50px_-24px_rgba(7,26,61,0.5)] dark:border-[#c78c06]/20 dark:bg-[#22333b]">
           <h3 className="text-sm font-bold text-[#071a3d] dark:text-white">Generated Insights</h3>
           <ul className="mt-3 space-y-2.5 max-h-56 overflow-y-auto pr-1">
-            {overviewInsights.length > 0 ? (
-              overviewInsights.map((insight, index) => (
+            {reportInsights.length > 0 ? (
+              reportInsights.map((insight, index) => (
                 <li key={index} className="flex gap-2 text-xs text-[#071a3d]/80 dark:text-[#ddd3d2]/80">
                   <span className="mt-1 size-1.5 rounded-full bg-[#c78c06] shrink-0" />
                   <span>{insight}</span>
@@ -1525,7 +1577,7 @@ setAllOrders(
         <header className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-2 border-b border-[#071a3d]/10 dark:border-[#c78c06]/20">
           <div>
             <h1 className="text-2xl sm:text-3xl font-extrabold text-[#071a3d] dark:text-white tracking-tight">
-              {activeNav === 'Dashboard' ? 'Sales Dashboard' : activeNav}
+              {currentNav === 'Dashboard' ? analysis?.title ?? 'Dashboard' : currentNav}
             </h1>
             <p className="text-xs sm:text-sm text-[#071a3d]/70 dark:text-[#ddd3d2]/70 mt-1 font-medium">
               {user ? `Welcome back, ${user.firstName}! Here's your ${activeNav.toLowerCase()} overview.` : `Welcome! Sign in to connect your analytics data.`}
@@ -1671,34 +1723,30 @@ setAllOrders(
           {/* One-Line "Try:" Card Rounded like Search Bar */}
           <div className="flex items-center gap-2 overflow-x-auto text-[11px] font-semibold text-[#071a3d]/80 dark:text-[#ddd3d2]/80 px-4 py-2.5 rounded-2xl border border-[#ffee8c] bg-white/95 dark:bg-[#121c2b] dark:border-[#c78c06]/40 shadow-sm whitespace-nowrap">
             <span className="font-bold text-[#071a3d] dark:text-[#c78c06]">Try:</span>
-            <button
-              type="button"
-              onClick={() => handleAiSearch('Show monthly sales performance')}
-              className="px-2.5 py-1 rounded-xl bg-[#fdf7d3] dark:bg-[#1a2738] text-[#071a3d] dark:text-[#ddd3d2] hover:bg-[#ffee8c] dark:hover:bg-[#c78c06] dark:hover:text-black transition"
-            >
-              &quot;Show monthly sales performance&quot;
-            </button>
-            <button
-              type="button"
-              onClick={() => handleAiSearch('Compare revenue by region')}
-              className="px-2.5 py-1 rounded-xl bg-[#fdf7d3] dark:bg-[#1a2738] text-[#071a3d] dark:text-[#ddd3d2] hover:bg-[#ffee8c] dark:hover:bg-[#c78c06] dark:hover:text-black transition"
-            >
-              &quot;Compare revenue by region&quot;
-            </button>
-            <button
-              type="button"
-              onClick={() => handleAiSearch('Analyze churn rate trends')}
-              className="px-2.5 py-1 rounded-xl bg-[#fdf7d3] dark:bg-[#1a2738] text-[#071a3d] dark:text-[#ddd3d2] hover:bg-[#ffee8c] dark:hover:bg-[#c78c06] dark:hover:text-black transition"
-            >
-              &quot;Analyze churn rate trends&quot;
-            </button>
+            {suggestionPrompts.map((prompt) => (
+              <button
+                key={prompt}
+                type="button"
+                onClick={() => handleAiSearch(prompt)}
+                className="px-2.5 py-1 rounded-xl bg-[#fdf7d3] dark:bg-[#1a2738] text-[#071a3d] dark:text-[#ddd3d2] hover:bg-[#ffee8c] dark:hover:bg-[#c78c06] dark:hover:text-black transition"
+              >
+                &quot;{prompt}&quot;
+              </button>
+            ))}
           </div>
         </div>
 
         {/* ========================================== */}
         {/* CONDITIONAL SUB-PAGE CONTENT RENDER        */}
         {/* ========================================== */}
-        {activeNav === 'Dashboard' ? (
+        {currentNav === 'Dashboard' ? (
+          showDynamicDashboard ? (
+            <DynamicDashboard
+              analysis={analysis}
+              filename={uploadedFilename}
+              summary={dashboardData?.dashboard.summary}
+            />
+          ) : (
           <>
             {/* ROW 1: 5 TOP KPI CARDS */}
             <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
@@ -2178,6 +2226,7 @@ setAllOrders(
               </div>
             </section>
           </>
+          )
         ) : (
           <>
 
@@ -2410,7 +2459,16 @@ setAllOrders(
     </div>
   </div>
 ) : activeNav === 'Overview' ? (
-  overviewWorkspace
+  showDynamicDashboard ? (
+    <DynamicDashboard
+      analysis={analysis}
+      filename={uploadedFilename}
+      summary={dashboardData?.dashboard.summary}
+      variant="overview"
+    />
+  ) : (
+    overviewWorkspace
+  )
 ) : activeNav === 'Sales' ? (
   salesWorkspace
 ) : activeNav === 'Customers' ? (

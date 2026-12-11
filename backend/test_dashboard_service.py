@@ -131,6 +131,65 @@ class DashboardServiceTests(unittest.TestCase):
                 }
             )
 
+    def test_student_dataset_produces_adaptive_profile(self):
+        columns = [
+            "gender", "math score", "reading score", "writing score",
+            "test preparation course",
+        ]
+        rows = [
+            {"gender": "female", "math score": 60, "reading score": 70,
+             "writing score": 72, "test preparation course": "completed"},
+            {"gender": "male", "math score": 55, "reading score": 62,
+             "writing score": 58, "test preparation course": "none"},
+            {"gender": "female", "math score": 80, "reading score": 85,
+             "writing score": 88, "test preparation course": "completed"},
+        ]
+
+        result = analyze_uploaded_file(
+            make_uploaded_file(columns, rows, filename="StudentsPerformance.csv")
+        )
+        analysis = result["analysis"]
+
+        self.assertEqual(analysis["dataset_type"], "education")
+        self.assertEqual(analysis["title"], "Student Performance Dashboard")
+
+        kpi_labels = [kpi["label"] for kpi in analysis["kpis"]]
+        self.assertIn("Avg Math Score", kpi_labels)
+        self.assertIn("Records", kpi_labels)
+
+        self.assertTrue(analysis["charts"])
+        for chart in analysis["charts"]:
+            self.assertIn(chart["type"], {"bar", "donut", "line", "histogram"})
+            for point in chart["data"]:
+                self.assertIn("label", point)
+                self.assertIn("value", point)
+
+        self.assertTrue(analysis["insights"])
+        self.assertEqual(len(analysis["table"]["columns"]), len(columns))
+
+    def test_marketing_dataset_is_detected(self):
+        columns = [
+            "campaign", "channel", "spend", "impressions",
+            "clicks", "conversions",
+        ]
+        rows = [
+            {"campaign": "Spring", "channel": "Email", "spend": 1200,
+             "impressions": 50000, "clicks": 2400, "conversions": 180},
+            {"campaign": "Summer", "channel": "Social", "spend": 2400,
+             "impressions": 90000, "clicks": 3100, "conversions": 260},
+        ]
+
+        analysis = analyze_uploaded_file(
+            make_uploaded_file(columns, rows, filename="marketing.csv")
+        )["analysis"]
+
+        self.assertEqual(analysis["dataset_type"], "marketing")
+        self.assertEqual(analysis["title"], "Marketing Performance Dashboard")
+        self.assertIn(
+            "Total Spend",
+            [kpi["label"] for kpi in analysis["kpis"]],
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

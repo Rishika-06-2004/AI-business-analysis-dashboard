@@ -621,9 +621,19 @@ def analyze_uploaded_file(uploaded_file: dict) -> dict:
         categorical_summaries,
     )
 
+    analysis = _build_analysis_profile(
+        columns,
+        rows,
+        numeric_summaries,
+        categorical_summaries,
+        column_details,
+        uploaded_file.get("filename"),
+    )
+
     return {
         "file_id": uploaded_file.get("file_id"),
         "filename": uploaded_file.get("filename"),
+        "analysis": analysis,
         "summary": {
             "total_rows": len(rows),
             "total_columns": len(columns),
@@ -849,4 +859,572 @@ def _generate_sales_by_channel(columns, rows):
             reverse=True,
         )[:8]
     ]
+
+
+# --------------------------------------------------
+# GENERIC DATASET PROFILE
+# --------------------------------------------------
+# The helpers below turn any structured upload (CSV / Excel) into a
+# dashboard description that is not tied to a single business domain.
+# The dataset is profiled, its domain is guessed from the column names,
+# and headings, KPIs, charts, a preview table and insights are produced.
+
+_DOMAIN_HINTS = {
+    "education": [
+        "student", "score", "grade", "marks", "gpa", "cgpa", "exam",
+        "math", "reading", "writing", "attendance", "semester", "course",
+        "university", "college", "department", "degree", "faculty",
+        "subject", "percentage", "education", "test preparation", "study",
+    ],
+    "marketing": [
+        "spend", "impression", "click", "conversion", "ctr", "roas",
+        "campaign", "channel", "reach", "engagement", "ads", "ad spend",
+        "leads", "visitors", "sessions", "bounce",
+    ],
+    "sales": [
+        "sales", "revenue", "order", "product", "customer", "quantity",
+        "price", "discount", "profit", "region", "payment", "invoice",
+        "sku", "units", "margin", "ship",
+    ],
+    "hr": [
+        "employee", "salary", "designation", "attrition", "joining",
+        "experience", "gender", "age", "performance rating", "department",
+        "manager", "leave", "headcount",
+    ],
+    "finance": [
+        "amount", "balance", "debit", "credit", "transaction", "account",
+        "expense", "income", "tax", "budget", "cash", "profit",
+    ],
+}
+
+_DOMAIN_TITLES = {
+    "education": "Student Performance Dashboard",
+    "university": "University Analytics Dashboard",
+    "marketing": "Marketing Performance Dashboard",
+    "sales": "Sales Performance Dashboard",
+    "hr": "Workforce & HR Dashboard",
+    "finance": "Financial Analysis Dashboard",
+    "generic": "Dataset Analytics Dashboard",
+}
+
+_DOMAIN_SUBTITLES = {
+    "education": "Scores, subject performance and student group breakdowns.",
+    "university": "Enrollment, department and academic performance overview.",
+    "marketing": "Campaign spend, reach and conversion performance.",
+    "sales": "Revenue, orders and product performance.",
+    "hr": "Headcount, compensation and workforce distribution.",
+    "finance": "Income, expenses and financial transaction breakdown.",
+    "generic": "Automatically generated profile of your uploaded dataset.",
+}
+
+_UNIVERSITY_HINTS = [
+    "university", "college", "faculty", "semester", "cgpa", "degree",
+    "enrollment", "roll no", "student id", "academic year",
+]
+
+_KPI_ID_HINTS = ["id", "code", "zip", "phone", "index", "number"]
+
+_KPI_MONEY_HINTS = [
+    "sales", "revenue", "amount", "price", "spend", "cost", "salary",
+    "income", "profit", "budget", "fee", "payment", "balance", "expense",
+    "total", "value",
+]
+
+_KPI_SCORE_HINTS = [
+    "score", "grade", "gpa", "cgpa", "marks", "percentage", "percent",
+    "rate", "rating", "attendance", "ctr", "roas", "age", "experience",
+]
+
+_KPI_COUNT_HINTS = [
+    "quantity", "qty", "units", "count", "orders", "visitors", "clicks",
+    "impressions", "students", "employees", "conversions",
+]
+
+
+def _matches_hint(name: Any, hints: list[str]) -> bool:
+    """Return True when a column name matches one of the hint words."""
+
+    normalized = _normalize_name(name)
+    tokens = set(re.findall(r"[a-z0-9]+", str(name).lower()))
+
+    for hint in hints:
+        key = _normalize_name(hint)
+        if not key:
+            continue
+        # Very short hints (id, age, ...) must match a whole word, while
+        # longer hints may appear anywhere in the normalized name.
+        if len(key) <= 3:
+            if key in tokens:
+                return True
+        elif key in normalized:
+            return True
+
+    return False
+
+
+def _pretty_name(name: Any) -> str:
+    words = re.split(r"[\s_]+", str(name).strip())
+    pretty = []
+
+    for word in words:
+        if not word:
+            continue
+        if word.isupper():
+            pretty.append(word)
+        else:
+            pretty.append(word[:1].upper() + word[1:])
+
+    return " ".join(pretty)
+
+
+def _detect_domain(columns: list[str]) -> str:
+    scores = {
+        domain: sum(1 for column in columns if _matches_hint(column, hints))
+        for domain, hints in _DOMAIN_HINTS.items()
+    }
+
+    best_domain, best_score = max(scores.items(), key=lambda item: item[1])
+
+    if best_score < 2:
+        return "generic"
+
+    return best_domain
+
+
+def _build_kpis(
+    columns: list[str],
+    rows: list[dict],
+    numeric_summaries: dict,
+) -> list[dict]:
+
+    candidates = []
+
+    for index, column in enumerate(columns):
+        summary = numeric_summaries.get(column)
+        if summary is None:
+            continue
+        if _matches_hint(column, _KPI_ID_HINTS):
+            continue
+
+        if _matches_hint(column, _KPI_SCORE_HINTS):
+            metric, priority = "average", 3
+        elif _matches_hint(column, _KPI_MONEY_HINTS):
+            metric, priority = "sum", 2
+        elif _matches_hint(column, _KPI_COUNT_HINTS):
+            metric, priority = "sum", 2
+        else:
+            metric, priority = "average", 1
+
+        value = summary["average"] if metric == "average" else summary["sum"]
+
+        candidates.append({
+            "priority": priority,
+            "index": index,
+            "kpi": {
+                "label": f"{'Avg' if metric == 'average' else 'Total'} {_pretty_name(column)}",
+                "value": _format_number(round(value, 2)),
+                "hint": "Average" if metric == "average" else "Sum",
+            },
+        })
+
+    candidates.sort(key=lambda item: (-item["priority"], item["index"]))
+    kpis = [item["kpi"] for item in candidates[:4]]
+
+    if len(kpis) < 4:
+        kpis.insert(0, {
+            "label": "Records",
+            "value": _format_number(len(rows)),
+            "hint": "Rows analyzed",
+        })
+
+    return kpis[:5]
+
+
+def _group_average(
+    rows: list[dict],
+    category_column: str,
+    numeric_column: str,
+    limit: int = 10,
+) -> list[dict]:
+
+    groups: dict[str, list[float]] = {}
+
+    for row in rows:
+        label_value = row.get(category_column)
+        number = _to_number(row.get(numeric_column))
+
+        if not _non_empty(label_value) or number is None:
+            continue
+
+        groups.setdefault(str(label_value).strip(), []).append(number)
+
+    items = [
+        {"label": label, "value": round(sum(values) / len(values), 2)}
+        for label, values in groups.items()
+        if values
+    ]
+
+    items.sort(key=lambda item: item["value"], reverse=True)
+    return items[:limit]
+
+
+def _build_charts(
+    columns: list[str],
+    rows: list[dict],
+    numeric_summaries: dict,
+    categorical_summaries: dict,
+    column_details: list[dict],
+    domain: str,
+) -> list[dict]:
+
+    charts: list[dict] = []
+    unique_counts = {
+        item["name"]: item["unique_count"]
+        for item in column_details
+    }
+
+    numeric_columns = [
+        column
+        for column in columns
+        if column in numeric_summaries
+        and not _matches_hint(column, _KPI_ID_HINTS)
+    ]
+
+    if not numeric_columns:
+        numeric_columns = [
+            column for column in columns if column in numeric_summaries
+        ]
+    categorical_columns = [
+        column
+        for column in columns
+        if column in categorical_summaries
+        and 2 <= unique_counts.get(column, 0) <= 20
+        and not _matches_hint(column, _KPI_ID_HINTS)
+    ]
+
+    def category_priority(column: str) -> int:
+        score = 0
+        if _matches_hint(column, _DOMAIN_HINTS.get(domain, [])):
+            score += 3
+        unique = unique_counts.get(column, 0)
+        if 2 <= unique <= 8:
+            score += 2
+        elif unique <= 12:
+            score += 1
+        return score
+
+    categorical_columns.sort(key=category_priority, reverse=True)
+
+    # 1. Time series when a date-like column exists.
+    date_column = _find_column(columns, DATE_ALIASES)
+
+    if date_column and numeric_columns:
+        metric_column = numeric_columns[0]
+        for candidate in numeric_columns:
+            if _matches_hint(candidate, _KPI_MONEY_HINTS + _KPI_SCORE_HINTS):
+                metric_column = candidate
+                break
+
+        pairs = []
+        for row in rows:
+            parsed_date = _parse_datetime(row.get(date_column))
+            value = _to_number(row.get(metric_column))
+            if parsed_date is not None and value is not None:
+                pairs.append((parsed_date, value))
+
+        distinct_days = {moment.strftime("%Y-%m-%d") for moment, _ in pairs}
+        date_format = "%Y-%m" if len(distinct_days) > 20 else "%Y-%m-%d"
+
+        grouped: dict[str, float] = {}
+        for moment, value in pairs:
+            key = moment.strftime(date_format)
+            grouped[key] = grouped.get(key, 0) + value
+
+        points = [
+            {"label": key, "value": round(value, 2)}
+            for key, value in sorted(grouped.items())
+        ][-18:]
+
+        if points:
+            charts.append({
+                "id": "trend",
+                "title": f"{_pretty_name(metric_column)} Over Time",
+                "subtitle": f"Total by period ({_pretty_name(date_column)})",
+                "type": "line",
+                "data": points,
+                "value_label": _pretty_name(metric_column),
+            })
+
+    # 2. Comparison of numeric column averages.
+    if len(numeric_columns) >= 2:
+        score_columns = [
+            column
+            for column in numeric_columns
+            if _matches_hint(column, _KPI_SCORE_HINTS)
+        ]
+        overview_columns = (score_columns or numeric_columns)[:6]
+
+        charts.append({
+            "id": "numeric-overview",
+            "title": (
+                "Average Score by Subject"
+                if domain == "education"
+                and any(
+                    _matches_hint(
+                        column,
+                        ["score", "marks", "math", "reading", "writing", "grade", "exam"],
+                    )
+                    for column in overview_columns
+                )
+                else "Average Value by Metric"
+            ),
+            "subtitle": "Mean of each numeric column",
+            "type": "bar",
+            "data": [
+                {
+                    "label": _pretty_name(column),
+                    "value": round(numeric_summaries[column]["average"], 2),
+                }
+                for column in overview_columns
+            ],
+            "value_label": "Average",
+        })
+
+    # 3. Average metric for the most relevant category.
+    used_categories: set[str] = set()
+
+    if categorical_columns and numeric_columns:
+        category = (
+            categorical_columns[1]
+            if len(categorical_columns) > 1
+            else categorical_columns[0]
+        )
+
+        metric_column = numeric_columns[0]
+        for candidate in numeric_columns:
+            if _matches_hint(candidate, _KPI_SCORE_HINTS):
+                metric_column = candidate
+                break
+
+        group_data = _group_average(rows, category, metric_column)
+
+        if group_data:
+            used_categories.add(category)
+            charts.append({
+                "id": "group-comparison",
+                "title": (
+                    f"Average {_pretty_name(metric_column)} "
+                    f"by {_pretty_name(category)}"
+                ),
+                "subtitle": "Group comparison",
+                "type": "bar",
+                "data": group_data,
+                "value_label": _pretty_name(metric_column),
+            })
+
+    # 4. Category distributions (bar, then donut).
+    distribution_index = 0
+
+    for category in [
+        column for column in categorical_columns if column not in used_categories
+    ]:
+        data = categorical_summaries.get(category) or []
+        if not data:
+            continue
+
+        charts.append({
+            "id": f"category-{_normalize_name(category)}",
+            "title": f"{_pretty_name(category)} Distribution",
+            "subtitle": f"Records grouped by {_pretty_name(category).lower()}",
+            "type": "bar" if distribution_index % 2 == 0 else "donut",
+            "data": [
+                {"label": item["label"], "value": item["count"]}
+                for item in data
+            ],
+            "value_label": "Records",
+        })
+        distribution_index += 1
+
+        if len(charts) >= 4:
+            break
+
+    # 5. Histogram fallback when fewer than four charts were found.
+    if len(charts) < 4 and numeric_columns:
+        column = numeric_columns[0]
+        values = [
+            number
+            for row in rows
+            if (number := _to_number(row.get(column))) is not None
+        ]
+
+        if len(values) >= 4 and max(values) > min(values):
+            low, high = min(values), max(values)
+            bins = 6
+            width = (high - low) / bins
+            counts = [0] * bins
+
+            for value in values:
+                index = min(int((value - low) / width), bins - 1)
+                counts[index] += 1
+
+            charts.append({
+                "id": "distribution",
+                "title": f"{_pretty_name(column)} Distribution",
+                "subtitle": "How values are spread",
+                "type": "histogram",
+                "data": [
+                    {
+                        "label": (
+                            f"{_format_number(low + index * width)}"
+                            f"–{_format_number(low + (index + 1) * width)}"
+                        ),
+                        "value": counts[index],
+                    }
+                    for index in range(bins)
+                ],
+                "value_label": "Records",
+            })
+
+    return charts[:4]
+
+
+def _build_dataset_insights(
+    columns: list[str],
+    rows: list[dict],
+    numeric_summaries: dict,
+    categorical_summaries: dict,
+    column_details: list[dict],
+) -> list[str]:
+
+    insights = [
+        f"Analyzed {len(rows):,} records across {len(columns)} columns."
+    ]
+
+    ranked_numeric = sorted(
+        numeric_summaries.items(),
+        key=lambda item: item[1]["average"],
+        reverse=True,
+    )
+
+    for column, summary in ranked_numeric[:2]:
+        insights.append(
+            f"{_pretty_name(column)} averages "
+            f"{_format_number(round(summary['average'], 2))} "
+            f"(range {_format_number(summary['minimum'])}"
+            f"–{_format_number(summary['maximum'])})."
+        )
+
+    if len(ranked_numeric) >= 2:
+        high_column, high_summary = ranked_numeric[0]
+        low_column, low_summary = ranked_numeric[-1]
+
+        insights.append(
+            f"{_pretty_name(high_column)} has the highest average "
+            f"({_format_number(round(high_summary['average'], 2))}) while "
+            f"{_pretty_name(low_column)} is lowest "
+            f"({_format_number(round(low_summary['average'], 2))})."
+        )
+
+    added_categories = 0
+
+    for column, values in categorical_summaries.items():
+        if added_categories >= 2:
+            break
+        if not values or _matches_hint(column, _KPI_ID_HINTS):
+            continue
+
+        top = values[0]
+        total = sum(item["count"] for item in values) or 1
+
+        insights.append(
+            f"{top['label']} is the most common "
+            f"{_pretty_name(column).lower()} ({top['count']} records, "
+            f"{top['count'] / total * 100:.0f}% of listed values)."
+        )
+        added_categories += 1
+
+    missing_columns = [
+        item for item in column_details
+        if item["non_empty_count"] < len(rows)
+    ]
+
+    if missing_columns:
+        insights.append(
+            f"{len(missing_columns)} column(s) contain missing values, "
+            f"starting with {_pretty_name(missing_columns[0]['name'])}."
+        )
+
+    return insights[:6]
+
+
+def _build_analysis_profile(
+    columns: list[str],
+    rows: list[dict],
+    numeric_summaries: dict,
+    categorical_summaries: dict,
+    column_details: list[dict],
+    filename: Any,
+) -> dict:
+    """Describe the uploaded dataset so the UI can adapt to it."""
+
+    domain = _detect_domain(columns)
+    dataset_type = domain
+
+    if domain == "education" and any(
+        _matches_hint(column, _UNIVERSITY_HINTS)
+        for column in columns
+    ):
+        dataset_type = "university"
+
+    if dataset_type == "university":
+        title = _DOMAIN_TITLES["university"]
+    elif domain == "education":
+        has_scores = any(
+            _matches_hint(
+                column,
+                ["score", "grade", "marks", "exam", "math", "reading", "writing"],
+            )
+            for column in columns
+        )
+        title = (
+            "Student Performance Dashboard"
+            if has_scores
+            else "Education Analytics Dashboard"
+        )
+    else:
+        title = _DOMAIN_TITLES.get(dataset_type, _DOMAIN_TITLES["generic"])
+
+    return {
+        "dataset_type": dataset_type,
+        "domain": domain,
+        "title": title,
+        "subtitle": _DOMAIN_SUBTITLES.get(
+            dataset_type, _DOMAIN_SUBTITLES["generic"]
+        ),
+        "filename": filename,
+        "kpis": _build_kpis(columns, rows, numeric_summaries),
+        "charts": _build_charts(
+            columns,
+            rows,
+            numeric_summaries,
+            categorical_summaries,
+            column_details,
+            domain,
+        ),
+        "table": {
+            "title": "Data Preview",
+            "columns": columns[:8],
+            "rows": [
+                {column: row.get(column) for column in columns[:8]}
+                for row in rows[:8]
+            ],
+        },
+        "insights": _build_dataset_insights(
+            columns,
+            rows,
+            numeric_summaries,
+            categorical_summaries,
+            column_details,
+        ),
+    }
 

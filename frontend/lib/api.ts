@@ -139,6 +139,31 @@ export async function updateProfile(data: {
 }
 
 
+export interface DashboardAnalysisChart {
+    id: string;
+    title: string;
+    subtitle?: string;
+    type: "bar" | "donut" | "line" | "histogram";
+    data: Array<{ label: string; value: number }>;
+    value_label?: string;
+}
+
+export interface DashboardAnalysis {
+    dataset_type: string;
+    domain?: string;
+    title: string;
+    subtitle: string;
+    filename?: string;
+    kpis: Array<{ label: string; value: string; hint?: string }>;
+    charts: DashboardAnalysisChart[];
+    table: {
+        title: string;
+        columns: string[];
+        rows: Array<Record<string, unknown>>;
+    };
+    insights: string[];
+}
+
 export interface DashboardApiResponse {
     success: boolean;
     dashboard: {
@@ -198,6 +223,7 @@ export interface DashboardApiResponse {
         categorical_summaries: Record<string, unknown>;
         preview: Array<Record<string, unknown>>;
         insights: string[];
+        analysis?: DashboardAnalysis;
     };
 }
 
