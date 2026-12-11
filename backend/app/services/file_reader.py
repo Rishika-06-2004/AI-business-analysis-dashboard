@@ -104,12 +104,21 @@ def _read_pdf(file_path: Path) -> dict:
 
 
 def _read_csv(file_path: Path, filename: str) -> dict:
+    with file_path.open("rb") as source:
+        start = source.read(4)
+
+    encoding = "utf-16" if start.startswith((b"\xff\xfe", b"\xfe\xff")) else "utf-8-sig"
+
     try:
-        with file_path.open("r", encoding="utf-8-sig", newline="") as source:
-            rows = list(csv.reader(source))
+        text = file_path.read_text(encoding=encoding)
     except UnicodeDecodeError:
-        with file_path.open("r", encoding="cp1252", newline="") as source:
-            rows = list(csv.reader(source))
+        text = file_path.read_text(encoding="cp1252")
+
+    try:
+        dialect = csv.Sniffer().sniff(text[:4096], delimiters=",;\t|")
+        rows = list(csv.reader(io.StringIO(text), dialect))
+    except csv.Error:
+        rows = list(csv.reader(io.StringIO(text)))
 
     sheet_name = Path(filename).stem or "CSV"
     return {"sheets": [_sheet_content(sheet_name, rows)]}

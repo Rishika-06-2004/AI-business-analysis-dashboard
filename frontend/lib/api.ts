@@ -107,6 +107,11 @@ export interface DashboardApiResponse {
             region: string;
             amount: number;
         }>;
+        sales_by_channel?: Array<{
+            channel: string;
+            amount: number;
+            pct: number;
+        }>;
         top_products: Array<{
             id: string;
             name: string;

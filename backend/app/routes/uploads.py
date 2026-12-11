@@ -28,35 +28,41 @@ def upload_file(
     try:
         metadata = store_uploaded_file(file.file, file.filename or "")
 
-        with get_connection() as conn:
-            with conn.cursor() as cur:
-                cur.execute(
-                    """
-                    INSERT INTO data_files (
-                        id,
-                        organization_id,
-                        uploaded_by,
-                        original_filename,
-                        storage_key,
-                        file_type,
-                        file_size_bytes,
-                        mime_type,
-                        status
+        # Persisting metadata is best-effort: the file is already stored and the
+        # dashboard reads it back from local storage, so a database outage must
+        # not block upload/analysis.
+        try:
+            with get_connection() as conn:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        """
+                        INSERT INTO data_files (
+                            id,
+                            organization_id,
+                            uploaded_by,
+                            original_filename,
+                            storage_key,
+                            file_type,
+                            file_size_bytes,
+                            mime_type,
+                            status
+                        )
+                        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
+                        """,
+                        (
+                            metadata["file_id"],
+                            organization_id,
+                            user_id,
+                            file.filename or "",
+                            metadata["storage_key"],
+                            metadata["file_type"],
+                            metadata["size_bytes"],
+                            file.content_type,
+                            metadata["status"],
+                        ),
                     )
-                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
-                    """,
-                    (
-                        metadata["file_id"],
-                        organization_id,
-                        user_id,
-                        file.filename or "",
-                        metadata["storage_key"],
-                        metadata["file_type"],
-                        metadata["size_bytes"],
-                        file.content_type,
-                        metadata["status"],
-                    ),
-                )
+        except Exception:
+            logger.exception("Failed to record uploaded file metadata in the database")
 
         return UploadResponse(**metadata)
 

@@ -179,15 +179,15 @@ export function ConnectionSection() {
         body: formData,
       })
 
-      // 2. Analyze the uploaded file into KPIs, trend and summary data.
-      const response = await getDashboardData(uploaded.file_id)
-
-      // 3. Hand the file ID to the dashboard page so "View" can open it.
+      // Keep the file ID for the dashboard even if the inline preview fails.
       try {
         sessionStorage.setItem('dashboard_file_id', uploaded.file_id)
       } catch {
         // sessionStorage can be unavailable; the inline preview still works.
       }
+
+      // 2. Analyze the uploaded file into KPIs, trend and summary data.
+      const response = await getDashboardData(uploaded.file_id)
 
       setReport({
         fileId: uploaded.file_id,
@@ -264,7 +264,7 @@ export function ConnectionSection() {
                 type="file"
                 onChange={handleFileChange}
                 className="hidden"
-                accept=".xlsx,.xls,.csv,.tsv,.json,.pdf,.docx"
+                accept=".xlsx,.xls,.csv,.pdf"
               />
 
               <div

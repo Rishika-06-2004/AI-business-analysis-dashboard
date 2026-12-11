@@ -1,0 +1,136 @@
+import unittest
+
+from app.services.dashboard_service import analyze_uploaded_file
+
+
+def make_uploaded_file(columns, rows, filename="data.csv"):
+    return {
+        "file_id": "00000000-0000-0000-0000-000000000000",
+        "filename": filename,
+        "file_type": "csv",
+        "content": {
+            "sheets": [
+                {
+                    "sheet_name": "Sheet1",
+                    "columns": columns,
+                    "rows": rows,
+                }
+            ]
+        },
+    }
+
+
+class DashboardServiceTests(unittest.TestCase):
+    def test_snake_case_dataset_populates_every_chart(self):
+        columns = [
+            "order_id", "customer", "order_date", "product_code",
+            "product_name", "product_line", "region", "quantity",
+            "sales", "revenue",
+        ]
+        rows = [
+            {"order_id": "1001", "customer": "Acme", "order_date": "2026-01-05",
+             "product_code": "P-1", "product_name": "Widget A", "product_line": "Hardware",
+             "region": "North", "quantity": 2, "sales": 1200, "revenue": 1200},
+            {"order_id": "1002", "customer": "Globex", "order_date": "2026-01-07",
+             "product_code": "P-2", "product_name": "Widget B", "product_line": "Software",
+             "region": "South", "quantity": 5, "sales": 3400, "revenue": 3400},
+            {"order_id": "1003", "customer": "Acme", "order_date": "2026-01-09",
+             "product_code": "P-1", "product_name": "Widget A", "product_line": "Hardware",
+             "region": "North", "quantity": 3, "sales": 1800, "revenue": 1800},
+        ]
+
+        result = analyze_uploaded_file(make_uploaded_file(columns, rows))
+
+        self.assertEqual(result["summary"]["total_rows"], 3)
+        self.assertEqual(
+            [point["label"] for point in result["sales_overview"]],
+            ["2026-01-05", "2026-01-07", "2026-01-09"],
+        )
+        self.assertEqual(result["sales_by_region"][0]["region"], "South")
+        self.assertEqual(result["sales_by_region"][0]["amount"], 3400)
+
+        # Duplicate product codes are aggregated instead of dropped.
+        products = {item["code"]: item for item in result["top_products"]}
+        self.assertEqual(len(products), 2)
+        self.assertEqual(products["P-1"]["sales"], 3000)
+        self.assertEqual(products["P-1"]["quantity"], 5)
+
+        self.assertEqual(len(result["recent_orders"]), 3)
+        self.assertEqual(result["recent_orders"][0]["id"], "1003")
+
+        self.assertEqual(result["kpis"]["orders"]["value"], "3")
+        self.assertEqual(result["kpis"]["customers"]["value"], "2")
+        self.assertEqual(result["kpis"]["totalSales"]["value"], "6,400")
+
+        self.assertEqual(
+            {item["channel"] for item in result["sales_by_channel"]},
+            {"Hardware", "Software"},
+        )
+
+    def test_currency_strings_and_mixed_date_formats(self):
+        columns = ["Date", "Sales", "Region"]
+        rows = [
+            {"Date": "01/15/2026", "Sales": "₹ 1,200.50", "Region": "West"},
+            {"Date": "2026-02-01T10:30:00", "Sales": "2,000", "Region": "East"},
+            {"Date": "15/03/2026", "Sales": "(500)", "Region": "West"},
+        ]
+
+        result = analyze_uploaded_file(make_uploaded_file(columns, rows))
+
+        self.assertEqual(
+            [point["label"] for point in result["sales_overview"]],
+            ["2026-01-15", "2026-02-01", "2026-03-15"],
+        )
+        self.assertEqual(result["sales_overview"][0]["value"], 1200.5)
+        self.assertEqual(result["sales_overview"][2]["value"], -500)
+        self.assertEqual(result["kpis"]["totalSales"]["value"], "2,700.5")
+
+        # Regions are ranked by summed sales (East 2000, West 700.5).
+        self.assertEqual(
+            [(item["region"], item["amount"]) for item in result["sales_by_region"]],
+            [("East", 2000), ("West", 700.5)],
+        )
+
+    def test_order_lines_are_grouped_per_order(self):
+        columns = ["Order Number", "Customer Name", "Order Date", "Product Code", "Sales"]
+        rows = [
+            {"Order Number": "A1", "Customer Name": "Acme", "Order Date": "2026-01-02",
+             "Product Code": "X", "Sales": 100},
+            {"Order Number": "A1", "Customer Name": "Acme", "Order Date": "2026-01-02",
+             "Product Code": "Y", "Sales": 50},
+            {"Order Number": "A2", "Customer Name": "Globex", "Order Date": "2026-01-01",
+             "Product Code": "X", "Sales": 25},
+        ]
+
+        result = analyze_uploaded_file(make_uploaded_file(columns, rows))
+
+        self.assertEqual([order["id"] for order in result["recent_orders"]], ["A1", "A2"])
+        self.assertEqual(result["recent_orders"][0]["amount"], 150)
+
+        product_sales = {item["code"]: item["sales"] for item in result["top_products"]}
+        self.assertEqual(product_sales, {"X": 125, "Y": 50})
+
+    def test_excel_serial_date_is_understood(self):
+        result = analyze_uploaded_file(
+            make_uploaded_file(
+                ["Order Date", "Sales"],
+                [{"Order Date": 45000, "Sales": 10}],
+            )
+        )
+
+        self.assertEqual(len(result["sales_overview"]), 1)
+        self.assertTrue(result["sales_overview"][0]["label"].startswith("2023-"))
+
+    def test_unstructured_file_raises_value_error(self):
+        with self.assertRaises(ValueError):
+            analyze_uploaded_file(
+                {
+                    "file_id": "00000000-0000-0000-0000-000000000000",
+                    "filename": "document.pdf",
+                    "content": {"pages": [{"page_number": 1, "text": "hello"}]},
+                }
+            )
+
+
+if __name__ == "__main__":
+    unittest.main()

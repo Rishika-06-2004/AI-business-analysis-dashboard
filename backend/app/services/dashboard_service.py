@@ -1,5 +1,5 @@
 
-from datetime import datetime
+from datetime import date, datetime, timedelta
 import math
 import re
 from typing import Any
@@ -82,6 +82,113 @@ def _find_column(columns: list[str], aliases: list[str]) -> str | None:
         match = normalized.get(_normalize_name(alias))
         if match:
             return match
+
+    return None
+
+
+# Shared column aliases. _find_column normalizes names, so these match
+# "Order Date", "order_date", "ORDERDATE", etc. alike.
+DATE_ALIASES = [
+    "order date", "date", "sale date", "sales date", "transaction date",
+    "invoice date", "created at", "created date", "timestamp",
+]
+
+SALES_ALIASES = [
+    "total sales", "sales", "revenue", "total revenue", "net sales",
+    "gross sales", "sales amount", "total amount", "order amount",
+    "line total", "amount", "revenue inr",
+]
+
+REGION_ALIASES = [
+    "region", "territory", "location", "state", "country", "zone", "area",
+]
+
+PRODUCT_CODE_ALIASES = [
+    "product code", "product id", "sku", "item code", "item id",
+]
+
+PRODUCT_NAME_ALIASES = [
+    "product name", "product", "item name", "item", "description",
+]
+
+PRODUCT_LINE_ALIASES = [
+    "product line", "product category", "category", "segment", "line",
+]
+
+QUANTITY_ALIASES = [
+    "quantity ordered", "quantity", "qty", "units", "units sold",
+    "order quantity",
+]
+
+ORDER_ID_ALIASES = [
+    "order number", "order id", "order no", "invoice number", "invoice id",
+    "transaction id", "transaction number",
+]
+
+CUSTOMER_ALIASES = [
+    "customer name", "customer", "client name", "client",
+    "customer id", "client id", "customer email", "email",
+]
+
+STATUS_ALIASES = [
+    "status", "order status", "shipping status", "payment status",
+]
+
+CHANNEL_ALIASES = [
+    "channel", "marketing channel", "source", "medium", "campaign name",
+    "campaign", "segment", "deal size", "product line", "category",
+]
+
+_DATE_FORMATS = (
+    "%Y-%m-%d",
+    "%Y-%m-%d %H:%M:%S",
+    "%Y-%m-%d %H:%M",
+    "%m/%d/%Y",
+    "%m/%d/%Y %H:%M",
+    "%m/%d/%Y %H:%M:%S",
+    "%d/%m/%Y",
+    "%d-%m-%Y",
+    "%m-%d-%Y",
+    "%d %b %Y",
+    "%d %B %Y",
+    "%b %d, %Y",
+    "%B %d, %Y",
+)
+
+_EXCEL_EPOCH = datetime(1899, 12, 30)
+
+
+def _parse_datetime(value: Any) -> datetime | None:
+    """Parse the many date shapes found in CSV/Excel exports."""
+
+    if isinstance(value, datetime):
+        return value
+    if isinstance(value, date):
+        return datetime(value.year, value.month, value.day)
+
+    text = str(value).strip()
+    if not text:
+        return None
+
+    # ISO-8601 (also handles "2026-01-05T10:30:00" and a trailing Z/offset).
+    try:
+        return datetime.fromisoformat(text.replace("Z", "+00:00")).replace(tzinfo=None)
+    except ValueError:
+        pass
+
+    for date_format in _DATE_FORMATS:
+        try:
+            return datetime.strptime(text, date_format)
+        except ValueError:
+            continue
+
+    # Excel serial dates (e.g. a CSV exported from a spreadsheet).
+    serial = _to_number(text)
+    if serial is not None and 20000 <= serial <= 80000:
+        try:
+            return _EXCEL_EPOCH + timedelta(days=serial)
+        except (OverflowError, ValueError):
+            return None
 
     return None
 
@@ -221,23 +328,11 @@ def _calculate_kpis(
 ) -> dict:
 
     # SALES DATASET COLUMNS
-    sales_column = _find_column(columns, [
-        "total sales", "sales", "revenue",
-        "total revenue", "net sales",
-        "total amount", "order amount", "amount",
-        "revenue inr",
-    ])
+    sales_column = _find_column(columns, SALES_ALIASES)
 
-    order_column = _find_column(columns, [
-        "order id", "order number", "order no",
-        "transaction id", "invoice id",
-    ])
+    order_column = _find_column(columns, ORDER_ID_ALIASES)
 
-    customer_column = _find_column(columns, [
-        "customer id", "customer name",
-        "client id", "client name",
-        "customer email", "email",
-    ])
+    customer_column = _find_column(columns, CUSTOMER_ALIASES)
 
     # MARKETING DATASET COLUMNS
     spend_column = _find_column(columns, [
@@ -399,10 +494,7 @@ def _generate_insights(
     )
 
     # Identify important business columns.
-    revenue_column = _find_column(columns, [
-        "revenue", "total revenue", "revenue inr",
-        "sales", "total sales"
-    ])
+    revenue_column = _find_column(columns, SALES_ALIASES)
 
     spend_column = _find_column(columns, [
         "spend", "ad spend", "marketing spend",
@@ -421,9 +513,7 @@ def _generate_insights(
         "channel", "marketing channel"
     ])
 
-    region_column = _find_column(columns, [
-        "region", "location", "state"
-    ])
+    region_column = _find_column(columns, REGION_ALIASES)
 
     # Marketing-specific insights.
     if channel_column and channel_column in categorical_summaries:
@@ -518,6 +608,7 @@ def analyze_uploaded_file(uploaded_file: dict) -> dict:
 
     sales_overview = _generate_sales_overview(columns, rows)
     sales_by_region = _generate_sales_by_region(columns, rows)
+    sales_by_channel = _generate_sales_by_channel(columns, rows)
     all_products = _generate_top_products(columns, rows)
     top_products = all_products[:5]
     all_orders = _generate_recent_orders(columns, rows)
@@ -543,6 +634,7 @@ def analyze_uploaded_file(uploaded_file: dict) -> dict:
         "kpis": kpis,
         "sales_overview": sales_overview,
         "sales_by_region": sales_by_region,
+        "sales_by_channel": sales_by_channel,
         "top_products": top_products,
         "all_products": all_products,
         "recent_orders": recent_orders,
@@ -561,17 +653,8 @@ def _generate_sales_overview(
     rows: list[dict],
 ) -> list[dict]:
 
-    date_column = _find_column(columns, [
-        "date", "order date", "sale date",
-        "transaction date", "created at",
-    ])
-
-    sales_column = _find_column(columns, [
-        "total sales", "sales", "revenue",
-        "total revenue", "net sales",
-        "total amount", "order amount", "amount",
-        "revenue inr",
-    ])
+    date_column = _find_column(columns, DATE_ALIASES)
+    sales_column = _find_column(columns, SALES_ALIASES)
 
     if not date_column or not sales_column:
         return []
@@ -579,45 +662,14 @@ def _generate_sales_overview(
     grouped_sales = {}
 
     for row in rows:
-        date_value = row.get(date_column)
-        sales_value = row.get(sales_column)
+        parsed_date = _parse_datetime(row.get(date_column))
+        sales_amount = _to_number(row.get(sales_column))
 
-        if date_value is None or sales_value is None:
+        if parsed_date is None or sales_amount is None:
             continue
 
-        try:
-            if isinstance(date_value, datetime):
-                parsed_date = date_value
-            else:
-                parsed_date = None
-
-                for date_format in (
-                    "%m/%d/%Y",
-                    "%m/%d/%Y %H:%M",
-                    "%Y-%m-%d",
-                    "%Y-%m-%d %H:%M:%S",
-                ):
-                    try:
-                        parsed_date = datetime.strptime(
-                            str(date_value).strip(),
-                            date_format,
-                        )
-                        break
-                    except ValueError:
-                        continue
-
-                if parsed_date is None:
-                    continue
-
-            sales_amount = float(sales_value)
-            date_key = parsed_date.strftime("%Y-%m-%d")
-
-        except (ValueError, TypeError):
-            continue
-
-        grouped_sales[date_key] = (
-            grouped_sales.get(date_key, 0) + sales_amount
-        )
+        date_key = parsed_date.strftime("%Y-%m-%d")
+        grouped_sales[date_key] = grouped_sales.get(date_key, 0) + sales_amount
 
     return [
         {
@@ -634,17 +686,8 @@ def _generate_sales_by_region(
     rows: list[dict],
 ) -> list[dict]:
 
-    region_column = _find_column(columns, [
-        "territory", "region", "location",
-        "state", "country",
-    ])
-
-    sales_column = _find_column(columns, [
-        "total sales", "sales", "revenue",
-        "total revenue", "net sales",
-        "total amount", "order amount", "amount",
-        "revenue inr",
-    ])
+    region_column = _find_column(columns, REGION_ALIASES)
+    sales_column = _find_column(columns, SALES_ALIASES)
 
     if not region_column or not sales_column:
         return []
@@ -653,25 +696,12 @@ def _generate_sales_by_region(
 
     for row in rows:
         region_value = row.get(region_column)
-        sales_value = row.get(sales_column)
+        sales_amount = _to_number(row.get(sales_column))
 
-        if region_value is None or sales_value is None:
+        if not _non_empty(region_value) or sales_amount is None:
             continue
 
         region_name = str(region_value).strip()
-
-        if not region_name:
-            continue
-
-        try:
-            sales_amount = _to_number(sales_value)
-
-            if sales_amount is None:
-                continue
-
-        except (ValueError, TypeError):
-            continue
-
         grouped_sales[region_name] = (
             grouped_sales.get(region_name, 0) + sales_amount
         )
@@ -693,112 +723,130 @@ def _generate_sales_by_region(
 
 
 def _generate_top_products(columns, rows):
-    column_map = {str(col).strip().lower(): col for col in columns}
+    product_code_col = _find_column(columns, PRODUCT_CODE_ALIASES)
+    product_name_col = _find_column(columns, PRODUCT_NAME_ALIASES)
+    product_line_col = _find_column(columns, PRODUCT_LINE_ALIASES)
+    sales_col = _find_column(columns, SALES_ALIASES)
+    quantity_col = _find_column(columns, QUANTITY_ALIASES)
 
-    product_code_col = column_map.get("productcode")
-    product_line_col = column_map.get("productline")
-    sales_col = column_map.get("sales")
-    quantity_col = column_map.get("quantityordered")
-
-    if not product_code_col or not sales_col:
+    if not sales_col:
         return []
 
     products = {}
 
     for row in rows:
-        product_code = row.get(product_code_col)
-        product_line = row.get(product_line_col) if product_line_col else None
+        code_value = row.get(product_code_col) if product_code_col else None
+        name_value = row.get(product_name_col) if product_name_col else None
+        line_value = row.get(product_line_col) if product_line_col else None
 
-        if not product_code:
+        code = str(code_value).strip() if _non_empty(code_value) else ""
+        name = str(name_value).strip() if _non_empty(name_value) else ""
+
+        if not code:
+            code = name
+        if not code:
             continue
-
-        code = str(product_code)
 
         if code not in products:
             products[code] = {
                 "id": code,
-                "name": code,
+                "name": name or code,
                 "code": code,
-                "product_line": str(product_line) if product_line else "Unknown",
+                "product_line": str(line_value).strip() if _non_empty(line_value) else "Unknown",
                 "sales": 0,
                 "quantity": 0,
             }
 
-        try:
-            products[code]["sales"] += float(row.get(sales_col) or 0)
-        except (ValueError, TypeError):
-            pass
+        sales_amount = _to_number(row.get(sales_col))
+        if sales_amount is not None:
+            products[code]["sales"] += sales_amount
 
-        if quantity_col:
-            try:
-                products[code]["quantity"] += int(float(row.get(quantity_col) or 0))
-            except (ValueError, TypeError):
-                pass
+        quantity = _to_number(row.get(quantity_col)) if quantity_col else None
+        if quantity is not None:
+            products[code]["quantity"] += int(quantity)
 
-    top_products = sorted(
+    return sorted(
         products.values(),
         key=lambda product: product["sales"],
-        reverse=True
+        reverse=True,
     )
-
-    return top_products
-
-
 
 
 def _generate_recent_orders(columns, rows):
-    column_map = {str(col).strip().lower(): col for col in columns}
+    order_id_col = _find_column(columns, ORDER_ID_ALIASES)
+    customer_col = _find_column(columns, CUSTOMER_ALIASES)
+    date_col = _find_column(columns, DATE_ALIASES)
+    sales_col = _find_column(columns, SALES_ALIASES)
+    status_col = _find_column(columns, STATUS_ALIASES)
 
-    order_id_col = column_map.get("ordernumber")
-    customer_col = column_map.get("customername")
-    date_col = column_map.get("orderdate")
-    sales_col = column_map.get("sales")
-    status_col = column_map.get("status")
-
-    if not order_id_col or not sales_col:
+    if not sales_col:
         return []
 
     orders = {}
 
-    for row in rows:
-        order_id = row.get(order_id_col)
-
-        if order_id is None:
-            continue
-
-        order_id = str(order_id)
+    for index, row in enumerate(rows):
+        order_value = row.get(order_id_col) if order_id_col else None
+        order_id = str(order_value).strip() if _non_empty(order_value) else f"Row {index + 1}"
 
         if order_id not in orders:
+            customer_value = row.get(customer_col) if customer_col else None
+            date_value = row.get(date_col) if date_col else None
+            status_value = row.get(status_col) if status_col else None
+
             orders[order_id] = {
                 "id": order_id,
                 "order_id": order_id,
-                "customer": str(row.get(customer_col) or "Unknown") if customer_col else "Unknown",
-                "date": str(row.get(date_col) or "") if date_col else "",
+                "customer": str(customer_value).strip() if _non_empty(customer_value) else "Unknown",
+                "date": str(date_value).strip() if _non_empty(date_value) else "",
                 "amount": 0,
-                "status": str(row.get(status_col) or "Unknown") if status_col else "Unknown",
+                "status": str(status_value).strip() if _non_empty(status_value) else "Unknown",
             }
 
-        try:
-            orders[order_id]["amount"] += float(row.get(sales_col) or 0)
-        except (ValueError, TypeError):
-            pass
-
-    from datetime import datetime
+        order_amount = _to_number(row.get(sales_col))
+        if order_amount is not None:
+            orders[order_id]["amount"] += order_amount
 
     def get_order_date(order):
-        for date_format in ("%m/%d/%Y %H:%M", "%m/%d/%Y"):
-            try:
-                return datetime.strptime(order["date"], date_format)
-            except (ValueError, TypeError):
-                continue
+        return _parse_datetime(order["date"]) or datetime.min
 
-        return datetime.min
-
-    recent_orders = sorted(
+    return sorted(
         orders.values(),
         key=get_order_date,
-        reverse=True
+        reverse=True,
     )
 
-    return recent_orders
+
+def _generate_sales_by_channel(columns, rows):
+    channel_col = _find_column(columns, CHANNEL_ALIASES)
+    sales_col = _find_column(columns, SALES_ALIASES)
+
+    if not channel_col or not sales_col:
+        return []
+
+    grouped_sales = {}
+
+    for row in rows:
+        channel_value = row.get(channel_col)
+        sales_amount = _to_number(row.get(sales_col))
+
+        if not _non_empty(channel_value) or sales_amount is None:
+            continue
+
+        channel = str(channel_value).strip()
+        grouped_sales[channel] = grouped_sales.get(channel, 0) + sales_amount
+
+    total = sum(grouped_sales.values())
+
+    return [
+        {
+            "channel": channel,
+            "amount": round(sales_amount, 2),
+            "pct": round((sales_amount / total) * 100, 2) if total else 0,
+        }
+        for channel, sales_amount in sorted(
+            grouped_sales.items(),
+            key=lambda item: item[1],
+            reverse=True,
+        )[:8]
+    ]
 

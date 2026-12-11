@@ -18,8 +18,6 @@ interface Message {
 
 export function ChatWindow() {
     const { user } = useAuth();
-    console.log("CURRENT AUTH USER:", user);
-    console.log("Logged-in user:", user);
     const searchParams = useSearchParams();
     const [messages, setMessages] = useState<Message[]>([]);
     const [input, setInput] = useState(() => searchParams.get("q") ?? "");
