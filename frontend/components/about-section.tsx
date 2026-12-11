@@ -28,7 +28,7 @@ export function AboutSection() {
   return (
     <section id="about" className="relative py-4 sm:py-6 lg:py-8">
       <div className="mx-auto max-w-[1200px] px-4 sm:px-6">
-        <div className="relative overflow-hidden rounded-2xl sm:rounded-[2.5rem] p-6 sm:p-10 lg:p-16 border border-[#071a3d]/30 dark:border-[#c78c06]/30 shadow-2xl bg-white dark:bg-[#070f1c]">
+        <div className="relative overflow-hidden rounded-2xl sm:rounded-[2.5rem] p-6 sm:p-10 lg:p-16 border border-[#071a3d]/30 dark:border-[#c78c06]/30 shadow-2xl bg-white dark:bg-black">
           {/* Light Mode About background image */}
           <Image
             src="/about-light-mode.png"

@@ -92,28 +92,28 @@
 .dark {
   color-scheme: dark;
 
-  /* palette: dark theme (navy blue shades, #c78c06, #ddd3d2) */
+  /* palette: dark theme (black, #22333b, #c78c06, #ddd3d2) */
   --navy: #ddd3d2;
   --teal: #c78c06;
   --sky: #c78c06;
-  --beige: #16283f;
+  --beige: #22333b;
 
-  --background: #070f1c;
+  --background: #000000;
   --foreground: #ddd3d2;
 
-  --card: #13233a;
+  --card: #22333b;
   --card-foreground: #ddd3d2;
 
-  --popover: #13233a;
+  --popover: #22333b;
   --popover-foreground: #ddd3d2;
 
   --primary: #c78c06;
   --primary-foreground: #000000;
 
-  --secondary: #1b2d47;
+  --secondary: #22333b;
   --secondary-foreground: #ddd3d2;
 
-  --muted: #1b2d47;
+  --muted: #22333b;
   --muted-foreground: #ddd3d2;
 
   --accent: #c78c06;

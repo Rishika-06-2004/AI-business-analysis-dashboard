@@ -17,7 +17,7 @@ const columns = [
 
 export function SiteFooter() {
   return (
-    <footer id="learn" className="relative bg-white dark:bg-[#070f1c] text-[#071a3d] dark:text-[#ddd3d2] border-t-2 border-[#071a3d] dark:border-[#c78c06]/30 transition-colors duration-300">
+    <footer id="learn" className="relative bg-white dark:bg-black text-[#071a3d] dark:text-[#ddd3d2] border-t-2 border-[#071a3d] dark:border-[#c78c06]/30 transition-colors duration-300">
       <div className="mx-auto max-w-[1200px] px-6 py-16 sm:py-20">
         <div className="grid gap-14 lg:grid-cols-[1.2fr_1.8fr]">
           <div>
