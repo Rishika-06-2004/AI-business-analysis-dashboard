@@ -1159,7 +1159,7 @@ setAllOrders(
                   type="button"
                   onClick={() => avatarInputRef.current?.click()}
                   title="Change profile photo"
-                  className="absolute bottom-2 right-2 grid size-9 place-items-center rounded-full border border-[#071a3d]/15 bg-white text-[#071a3d] shadow-lg transition hover:scale-105 hover:bg-[#ffee8c] dark:border-[#c78c06]/40 dark:bg-[#22333b] dark:text-[#c78c06] dark:hover:bg-[#c78c06] dark:hover:text-black"
+                  className="absolute -right-1 -top-1 grid size-10 place-items-center rounded-xl border-2 border-white bg-[#071a3d] text-white shadow-xl transition hover:scale-105 hover:bg-[#c78c06] hover:text-black dark:border-[#22333b] dark:bg-[#c78c06] dark:text-black dark:hover:bg-[#ffee8c]"
                 >
                   <Camera className="size-4" />
                 </button>
