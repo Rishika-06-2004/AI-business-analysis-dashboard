@@ -51,7 +51,7 @@ function WorkspaceHeader({
   action?: ReactNode
 }) {
   return (
-    <div className="relative overflow-hidden rounded-3xl border border-[#071a3d]/10 bg-gradient-to-br from-white via-[#fffdf3] to-[#fff6ce] p-6 shadow-[0_18px_50px_-24px_rgba(7,26,61,0.45)] dark:border-[#c78c06]/25 dark:from-[#132033] dark:via-[#101a29] dark:to-[#0c1420]">
+    <div className="relative overflow-hidden rounded-3xl border border-[#071a3d]/10 bg-gradient-to-br from-white via-[#fffdf3] to-[#fff6ce] p-6 shadow-[0_18px_50px_-24px_rgba(7,26,61,0.45)] dark:border-[#c78c06]/25 dark:from-[#22333b] dark:via-[#121c2b] dark:to-[#0c1421]">
       <div className="pointer-events-none absolute -right-20 -top-24 size-64 rounded-full bg-[#c78c06]/15 blur-3xl" />
       <div className="pointer-events-none absolute -bottom-24 left-1/3 size-56 rounded-full bg-[#071a3d]/10 blur-3xl dark:bg-[#c78c06]/10" />
       <div className="relative flex flex-wrap items-start justify-between gap-4">
@@ -434,13 +434,13 @@ setAllOrders(
         title="Business Overview"
         subtitle="Executive summary of your uploaded dataset."
         action={
-          <span className="rounded-xl border border-[#071a3d]/15 bg-white/70 px-3 py-1.5 text-[11px] font-semibold text-[#071a3d] dark:border-[#c78c06]/30 dark:bg-[#0f1826] dark:text-[#ddd3d2]">
+          <span className="rounded-xl border border-[#071a3d]/15 bg-white/70 px-3 py-1.5 text-[11px] font-semibold text-[#071a3d] dark:border-[#c78c06]/30 dark:bg-[#121c2b] dark:text-[#ddd3d2]">
             {uploadedFilename ?? 'No file loaded'}
           </span>
         }
       />
 
-      <div className="rounded-3xl border border-[#071a3d]/10 bg-white/80 p-5 shadow-[0_12px_40px_-24px_rgba(7,26,61,0.4)] dark:border-[#c78c06]/20 dark:bg-[#131e2e]">
+      <div className="rounded-3xl border border-[#071a3d]/10 bg-white/80 p-5 shadow-[0_12px_40px_-24px_rgba(7,26,61,0.4)] dark:border-[#c78c06]/20 dark:bg-[#22333b]">
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           {[
             { label: 'Records', value: dashboardData?.dashboard.summary.total_rows },
@@ -467,7 +467,7 @@ setAllOrders(
         {overviewKpis.map((item) => (
           <div
             key={item.label}
-            className="group relative overflow-hidden rounded-2xl border border-[#071a3d]/10 bg-white/80 p-4 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-xl dark:border-[#c78c06]/20 dark:bg-[#131e2e]"
+            className="group relative overflow-hidden rounded-2xl border border-[#071a3d]/10 bg-white/80 p-4 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-xl dark:border-[#c78c06]/20 dark:bg-[#22333b]"
           >
             <p className="text-xs font-semibold text-[#071a3d]/70 dark:text-[#ddd3d2]/70">{item.label}</p>
             <p className="mt-3 text-2xl font-extrabold font-mono tracking-tight text-[#071a3d] dark:text-white">
@@ -478,7 +478,7 @@ setAllOrders(
       </section>
 
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        <div className="lg:col-span-5 relative overflow-hidden rounded-3xl border border-[#071a3d]/10 bg-white/80 p-5 shadow-[0_12px_40px_-24px_rgba(7,26,61,0.4)] backdrop-blur-sm transition-all duration-300 hover:shadow-[0_18px_50px_-24px_rgba(7,26,61,0.5)] dark:border-[#c78c06]/20 dark:bg-[#131e2e]">
+        <div className="lg:col-span-5 relative overflow-hidden rounded-3xl border border-[#071a3d]/10 bg-white/80 p-5 shadow-[0_12px_40px_-24px_rgba(7,26,61,0.4)] backdrop-blur-sm transition-all duration-300 hover:shadow-[0_18px_50px_-24px_rgba(7,26,61,0.5)] dark:border-[#c78c06]/20 dark:bg-[#22333b]">
           <h3 className="text-sm font-bold text-[#071a3d] dark:text-white flex items-center gap-2">
             <Sparkles className="size-4 text-[#c78c06]" />
             Key Insights
@@ -499,7 +499,7 @@ setAllOrders(
           </ul>
         </div>
 
-        <div className="lg:col-span-4 relative overflow-hidden rounded-3xl border border-[#071a3d]/10 bg-white/80 p-5 shadow-[0_12px_40px_-24px_rgba(7,26,61,0.4)] backdrop-blur-sm transition-all duration-300 hover:shadow-[0_18px_50px_-24px_rgba(7,26,61,0.5)] dark:border-[#c78c06]/20 dark:bg-[#131e2e]">
+        <div className="lg:col-span-4 relative overflow-hidden rounded-3xl border border-[#071a3d]/10 bg-white/80 p-5 shadow-[0_12px_40px_-24px_rgba(7,26,61,0.4)] backdrop-blur-sm transition-all duration-300 hover:shadow-[0_18px_50px_-24px_rgba(7,26,61,0.5)] dark:border-[#c78c06]/20 dark:bg-[#22333b]">
           <h3 className="text-sm font-bold text-[#071a3d] dark:text-white flex items-center gap-2">
             <Globe className="size-4 text-[#c78c06]" />
             Regional Performance
@@ -536,7 +536,7 @@ setAllOrders(
           </div>
         </div>
 
-        <div className="lg:col-span-3 relative overflow-hidden rounded-3xl border border-[#071a3d]/10 bg-white/80 p-5 shadow-[0_12px_40px_-24px_rgba(7,26,61,0.4)] backdrop-blur-sm transition-all duration-300 hover:shadow-[0_18px_50px_-24px_rgba(7,26,61,0.5)] dark:border-[#c78c06]/20 dark:bg-[#131e2e]">
+        <div className="lg:col-span-3 relative overflow-hidden rounded-3xl border border-[#071a3d]/10 bg-white/80 p-5 shadow-[0_12px_40px_-24px_rgba(7,26,61,0.4)] backdrop-blur-sm transition-all duration-300 hover:shadow-[0_18px_50px_-24px_rgba(7,26,61,0.5)] dark:border-[#c78c06]/20 dark:bg-[#22333b]">
           <h3 className="text-sm font-bold text-[#071a3d] dark:text-white flex items-center gap-2">
             <Package className="size-4 text-[#c78c06]" />
             Top Products
@@ -563,7 +563,7 @@ setAllOrders(
         </div>
       </section>
 
-      <div className="relative overflow-hidden rounded-3xl border border-[#071a3d]/10 bg-white/80 p-5 shadow-[0_12px_40px_-24px_rgba(7,26,61,0.4)] backdrop-blur-sm transition-all duration-300 hover:shadow-[0_18px_50px_-24px_rgba(7,26,61,0.5)] dark:border-[#c78c06]/20 dark:bg-[#131e2e]">
+      <div className="relative overflow-hidden rounded-3xl border border-[#071a3d]/10 bg-white/80 p-5 shadow-[0_12px_40px_-24px_rgba(7,26,61,0.4)] backdrop-blur-sm transition-all duration-300 hover:shadow-[0_18px_50px_-24px_rgba(7,26,61,0.5)] dark:border-[#c78c06]/20 dark:bg-[#22333b]">
         <h3 className="text-sm font-bold text-[#071a3d] dark:text-white flex items-center gap-2">
           <ShoppingBag className="size-4 text-[#c78c06]" />
           Latest Orders
@@ -606,7 +606,7 @@ setAllOrders(
         ].map((item) => (
           <div
             key={item.label}
-            className="group relative overflow-hidden rounded-2xl border border-[#071a3d]/10 bg-white/80 p-4 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-xl dark:border-[#c78c06]/20 dark:bg-[#131e2e]"
+            className="group relative overflow-hidden rounded-2xl border border-[#071a3d]/10 bg-white/80 p-4 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-xl dark:border-[#c78c06]/20 dark:bg-[#22333b]"
           >
             <p className="text-xs font-semibold text-[#071a3d]/70 dark:text-[#ddd3d2]/70">{item.label}</p>
             <p className="mt-3 text-2xl font-extrabold font-mono tracking-tight text-[#071a3d] dark:text-white">
@@ -616,7 +616,7 @@ setAllOrders(
         ))}
       </section>
 
-      <div className="relative overflow-hidden rounded-3xl border border-[#071a3d]/10 bg-white/80 p-5 shadow-[0_12px_40px_-24px_rgba(7,26,61,0.4)] backdrop-blur-sm transition-all duration-300 hover:shadow-[0_18px_50px_-24px_rgba(7,26,61,0.5)] dark:border-[#c78c06]/20 dark:bg-[#131e2e]">
+      <div className="relative overflow-hidden rounded-3xl border border-[#071a3d]/10 bg-white/80 p-5 shadow-[0_12px_40px_-24px_rgba(7,26,61,0.4)] backdrop-blur-sm transition-all duration-300 hover:shadow-[0_18px_50px_-24px_rgba(7,26,61,0.5)] dark:border-[#c78c06]/20 dark:bg-[#22333b]">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h3 className="text-sm font-bold text-[#071a3d] dark:text-white">Sales Trend</h3>
@@ -666,7 +666,7 @@ setAllOrders(
       </div>
 
       <section className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        <div className="relative overflow-hidden rounded-3xl border border-[#071a3d]/10 bg-white/80 p-5 shadow-[0_12px_40px_-24px_rgba(7,26,61,0.4)] backdrop-blur-sm transition-all duration-300 hover:shadow-[0_18px_50px_-24px_rgba(7,26,61,0.5)] dark:border-[#c78c06]/20 dark:bg-[#131e2e]">
+        <div className="relative overflow-hidden rounded-3xl border border-[#071a3d]/10 bg-white/80 p-5 shadow-[0_12px_40px_-24px_rgba(7,26,61,0.4)] backdrop-blur-sm transition-all duration-300 hover:shadow-[0_18px_50px_-24px_rgba(7,26,61,0.5)] dark:border-[#c78c06]/20 dark:bg-[#22333b]">
           <h3 className="text-sm font-bold text-[#071a3d] dark:text-white flex items-center gap-2">
             <Globe className="size-4 text-[#c78c06]" />
             Sales by Region
@@ -704,7 +704,7 @@ setAllOrders(
           </div>
         </div>
 
-        <div className="relative overflow-hidden rounded-3xl border border-[#071a3d]/10 bg-white/80 p-5 shadow-[0_12px_40px_-24px_rgba(7,26,61,0.4)] backdrop-blur-sm transition-all duration-300 hover:shadow-[0_18px_50px_-24px_rgba(7,26,61,0.5)] dark:border-[#c78c06]/20 dark:bg-[#131e2e]">
+        <div className="relative overflow-hidden rounded-3xl border border-[#071a3d]/10 bg-white/80 p-5 shadow-[0_12px_40px_-24px_rgba(7,26,61,0.4)] backdrop-blur-sm transition-all duration-300 hover:shadow-[0_18px_50px_-24px_rgba(7,26,61,0.5)] dark:border-[#c78c06]/20 dark:bg-[#22333b]">
           <h3 className="text-sm font-bold text-[#071a3d] dark:text-white flex items-center gap-2">
             <Package className="size-4 text-[#c78c06]" />
             Top Products by Sales
@@ -840,7 +840,7 @@ setAllOrders(
               value={customerSearch}
               onChange={(event) => setCustomerSearch(event.target.value)}
               placeholder="Search customers..."
-              className="w-64 rounded-xl border border-[#071a3d]/15 bg-white/80 pl-9 pr-3 py-2 text-xs text-[#071a3d] outline-none transition focus:border-[#c78c06] focus:ring-4 focus:ring-[#c78c06]/15 dark:border-[#c78c06]/25 dark:bg-[#0f1826] dark:text-white"
+              className="w-64 rounded-xl border border-[#071a3d]/15 bg-white/80 pl-9 pr-3 py-2 text-xs text-[#071a3d] outline-none transition focus:border-[#c78c06] focus:ring-4 focus:ring-[#c78c06]/15 dark:border-[#c78c06]/25 dark:bg-[#121c2b] dark:text-white"
             />
           </div>
         }
@@ -861,7 +861,7 @@ setAllOrders(
         ].map((item) => (
           <div
             key={item.label}
-            className="group relative overflow-hidden rounded-2xl border border-[#071a3d]/10 bg-white/80 p-4 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-xl dark:border-[#c78c06]/20 dark:bg-[#131e2e]"
+            className="group relative overflow-hidden rounded-2xl border border-[#071a3d]/10 bg-white/80 p-4 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-xl dark:border-[#c78c06]/20 dark:bg-[#22333b]"
           >
             <p className="text-xs font-semibold text-[#071a3d]/70 dark:text-[#ddd3d2]/70">{item.label}</p>
             <p className="mt-3 text-lg font-extrabold font-mono tracking-tight text-[#071a3d] dark:text-white truncate">
@@ -871,7 +871,7 @@ setAllOrders(
         ))}
       </section>
 
-      <div className="relative overflow-hidden rounded-3xl border border-[#071a3d]/10 bg-white/80 p-5 shadow-[0_12px_40px_-24px_rgba(7,26,61,0.4)] backdrop-blur-sm transition-all duration-300 hover:shadow-[0_18px_50px_-24px_rgba(7,26,61,0.5)] dark:border-[#c78c06]/20 dark:bg-[#131e2e] overflow-x-auto">
+      <div className="relative overflow-hidden rounded-3xl border border-[#071a3d]/10 bg-white/80 p-5 shadow-[0_12px_40px_-24px_rgba(7,26,61,0.4)] backdrop-blur-sm transition-all duration-300 hover:shadow-[0_18px_50px_-24px_rgba(7,26,61,0.5)] dark:border-[#c78c06]/20 dark:bg-[#22333b] overflow-x-auto">
         <table className="w-full text-left">
           <thead>
             <tr className="border-b border-[#071a3d]/10 dark:border-white/10">
@@ -912,7 +912,7 @@ setAllOrders(
         subtitle="Generate and download summaries of the currently loaded dataset."
       />
 
-      <div className="rounded-3xl border border-[#071a3d]/10 bg-white/80 p-5 shadow-[0_12px_40px_-24px_rgba(7,26,61,0.4)] dark:border-[#c78c06]/20 dark:bg-[#131e2e]">
+      <div className="rounded-3xl border border-[#071a3d]/10 bg-white/80 p-5 shadow-[0_12px_40px_-24px_rgba(7,26,61,0.4)] dark:border-[#c78c06]/20 dark:bg-[#22333b]">
         <div className="flex flex-wrap gap-3">
           <button
             type="button"
@@ -941,7 +941,7 @@ setAllOrders(
       </div>
 
       <section className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        <div className="relative overflow-hidden rounded-3xl border border-[#071a3d]/10 bg-white/80 p-5 shadow-[0_12px_40px_-24px_rgba(7,26,61,0.4)] backdrop-blur-sm transition-all duration-300 hover:shadow-[0_18px_50px_-24px_rgba(7,26,61,0.5)] dark:border-[#c78c06]/20 dark:bg-[#131e2e]">
+        <div className="relative overflow-hidden rounded-3xl border border-[#071a3d]/10 bg-white/80 p-5 shadow-[0_12px_40px_-24px_rgba(7,26,61,0.4)] backdrop-blur-sm transition-all duration-300 hover:shadow-[0_18px_50px_-24px_rgba(7,26,61,0.5)] dark:border-[#c78c06]/20 dark:bg-[#22333b]">
           <h3 className="text-sm font-bold text-[#071a3d] dark:text-white">KPI Snapshot</h3>
           <div className="mt-3 divide-y divide-[#071a3d]/10 dark:divide-white/10">
             {overviewKpis.map((item) => (
@@ -953,7 +953,7 @@ setAllOrders(
           </div>
         </div>
 
-        <div className="relative overflow-hidden rounded-3xl border border-[#071a3d]/10 bg-white/80 p-5 shadow-[0_12px_40px_-24px_rgba(7,26,61,0.4)] backdrop-blur-sm transition-all duration-300 hover:shadow-[0_18px_50px_-24px_rgba(7,26,61,0.5)] dark:border-[#c78c06]/20 dark:bg-[#131e2e]">
+        <div className="relative overflow-hidden rounded-3xl border border-[#071a3d]/10 bg-white/80 p-5 shadow-[0_12px_40px_-24px_rgba(7,26,61,0.4)] backdrop-blur-sm transition-all duration-300 hover:shadow-[0_18px_50px_-24px_rgba(7,26,61,0.5)] dark:border-[#c78c06]/20 dark:bg-[#22333b]">
           <h3 className="text-sm font-bold text-[#071a3d] dark:text-white">Generated Insights</h3>
           <ul className="mt-3 space-y-2.5 max-h-56 overflow-y-auto pr-1">
             {overviewInsights.length > 0 ? (
@@ -970,7 +970,7 @@ setAllOrders(
         </div>
       </section>
 
-      <div className="relative overflow-hidden rounded-3xl border border-[#071a3d]/10 bg-white/80 p-5 shadow-[0_12px_40px_-24px_rgba(7,26,61,0.4)] backdrop-blur-sm transition-all duration-300 hover:shadow-[0_18px_50px_-24px_rgba(7,26,61,0.5)] dark:border-[#c78c06]/20 dark:bg-[#131e2e] overflow-x-auto">
+      <div className="relative overflow-hidden rounded-3xl border border-[#071a3d]/10 bg-white/80 p-5 shadow-[0_12px_40px_-24px_rgba(7,26,61,0.4)] backdrop-blur-sm transition-all duration-300 hover:shadow-[0_18px_50px_-24px_rgba(7,26,61,0.5)] dark:border-[#c78c06]/20 dark:bg-[#22333b] overflow-x-auto">
         <h3 className="text-sm font-bold text-[#071a3d] dark:text-white">Column Profile</h3>
         <table className="w-full text-left mt-3">
           <thead>
@@ -1028,13 +1028,38 @@ setAllOrders(
 
   const settingsWorkspace = (
     <div className="space-y-5">
-      <div className="relative overflow-hidden rounded-3xl border border-[#071a3d]/10 bg-gradient-to-br from-white via-[#fffdf3] to-[#fff6ce] p-6 sm:p-8 shadow-[0_18px_50px_-24px_rgba(7,26,61,0.45)] dark:border-[#c78c06]/25 dark:from-[#132033] dark:via-[#101a29] dark:to-[#0c1420]">
+      <div className="relative overflow-hidden rounded-3xl border border-[#071a3d]/10 bg-gradient-to-br from-white via-[#fffdf3] to-[#fff6ce] p-6 sm:p-8 shadow-[0_18px_50px_-24px_rgba(7,26,61,0.45)] dark:border-[#c78c06]/25 dark:from-[#22333b] dark:via-[#121c2b] dark:to-[#0c1421]">
         <div className="pointer-events-none absolute -right-20 -top-24 size-64 rounded-full bg-[#c78c06]/15 blur-3xl" />
         <div className="pointer-events-none absolute -bottom-24 left-1/3 size-56 rounded-full bg-[#071a3d]/10 blur-3xl dark:bg-[#c78c06]/10" />
 
-        <div className="relative flex flex-col items-center gap-4 text-center">
-          <div className="relative">
-            <div className="grid size-24 sm:size-28 place-items-center rounded-full bg-gradient-to-br from-[#071a3d] to-[#22446f] text-4xl sm:text-5xl font-extrabold text-[#ffee8c] shadow-2xl ring-4 ring-white/80 dark:from-[#c78c06] dark:to-[#e7b019] dark:text-black dark:ring-[#c78c06]/20">
+        <div className="relative flex flex-col-reverse items-center gap-6 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0 text-center sm:text-left">
+            <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#071a3d] dark:text-white">
+              {user
+                ? `${profileForm.firstName || user.firstName} ${profileForm.lastName || user.lastName}`.trim()
+                : 'Guest'}
+            </h2>
+            <p className="mt-1 font-mono text-sm text-[#071a3d]/70 dark:text-[#ddd3d2]/70 truncate">
+              {user?.email ?? 'Sign in to manage your profile'}
+            </p>
+
+            {user && (
+              <button
+                type="button"
+                onClick={() => {
+                  setIsEditingProfile((value) => !value)
+                  setProfileNotice('')
+                }}
+                className="mt-4 inline-flex items-center gap-2 rounded-xl border border-[#071a3d]/20 px-4 py-2 text-xs font-bold text-[#071a3d] transition hover:bg-[#ffee8c] dark:border-[#c78c06]/30 dark:text-[#ddd3d2] dark:hover:bg-[#c78c06] dark:hover:text-black"
+              >
+                {isEditingProfile ? <X className="size-3.5" /> : <Pencil className="size-3.5" />}
+                {isEditingProfile ? 'Cancel editing' : 'Edit profile'}
+              </button>
+            )}
+          </div>
+
+          <div className="relative shrink-0">
+            <div className="grid size-32 sm:size-40 lg:size-48 place-items-center rounded-full bg-gradient-to-br from-[#071a3d] via-[#1e3a66] to-[#c78c06] text-5xl sm:text-6xl font-extrabold text-[#ffee8c] shadow-2xl ring-4 ring-white/80 dark:from-[#c78c06] dark:via-[#e0a51a] dark:to-[#071a3d] dark:text-black dark:ring-[#c78c06]/20">
               {(profileForm.firstName || user?.firstName || 'U').charAt(0).toUpperCase()}
             </div>
             {user && (
@@ -1045,28 +1070,17 @@ setAllOrders(
                   setProfileNotice('')
                 }}
                 title={isEditingProfile ? 'Cancel editing' : 'Edit profile'}
-                className="absolute -bottom-1 -right-1 grid size-9 place-items-center rounded-full border border-[#071a3d]/15 bg-white text-[#071a3d] shadow-lg transition hover:scale-105 hover:bg-[#ffee8c] dark:border-[#c78c06]/40 dark:bg-[#22333b] dark:text-[#c78c06] dark:hover:bg-[#c78c06] dark:hover:text-black"
+                className="absolute bottom-2 right-2 grid size-9 place-items-center rounded-full border border-[#071a3d]/15 bg-white text-[#071a3d] shadow-lg transition hover:scale-105 hover:bg-[#ffee8c] dark:border-[#c78c06]/40 dark:bg-[#22333b] dark:text-[#c78c06] dark:hover:bg-[#c78c06] dark:hover:text-black"
               >
                 {isEditingProfile ? <X className="size-4" /> : <Pencil className="size-4" />}
               </button>
             )}
           </div>
-
-          <div>
-            <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight text-[#071a3d] dark:text-white">
-              {user
-                ? `${profileForm.firstName || user.firstName} ${profileForm.lastName || user.lastName}`.trim()
-                : 'Guest'}
-            </h2>
-            <p className="mt-1 font-mono text-sm text-[#071a3d]/70 dark:text-[#ddd3d2]/70">
-              {user?.email ?? 'Sign in to manage your profile'}
-            </p>
-          </div>
         </div>
       </div>
 
         {user ? (
-          <div className="rounded-3xl border border-[#071a3d]/10 bg-white/80 p-5 sm:p-6 shadow-[0_12px_40px_-24px_rgba(7,26,61,0.4)] backdrop-blur-sm dark:border-[#c78c06]/20 dark:bg-[#131e2e]">
+          <div className="rounded-3xl border border-[#071a3d]/10 bg-white/80 p-5 sm:p-6 shadow-[0_12px_40px_-24px_rgba(7,26,61,0.4)] backdrop-blur-sm dark:border-[#c78c06]/20 dark:bg-[#22333b]">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h3 className="text-sm font-bold text-[#071a3d] dark:text-white">Profile details</h3>
@@ -1099,7 +1113,7 @@ setAllOrders(
                   onChange={(event) =>
                     setProfileForm((prev) => ({ ...prev, firstName: event.target.value }))
                   }
-                  className="mt-1 w-full rounded-xl border border-[#071a3d]/15 bg-white/90 px-3.5 py-2.5 text-xs font-medium text-[#071a3d] outline-none transition focus:border-[#c78c06] focus:ring-4 focus:ring-[#c78c06]/15 dark:border-[#c78c06]/25 dark:bg-[#0f1826] dark:text-white"
+                  className="mt-1 w-full rounded-xl border border-[#071a3d]/15 bg-white/90 px-3.5 py-2.5 text-xs font-medium text-[#071a3d] outline-none transition focus:border-[#c78c06] focus:ring-4 focus:ring-[#c78c06]/15 dark:border-[#c78c06]/25 dark:bg-[#121c2b] dark:text-white"
                 />
               </label>
 
@@ -1111,7 +1125,7 @@ setAllOrders(
                   onChange={(event) =>
                     setProfileForm((prev) => ({ ...prev, lastName: event.target.value }))
                   }
-                  className="mt-1 w-full rounded-xl border border-[#071a3d]/15 bg-white/90 px-3.5 py-2.5 text-xs font-medium text-[#071a3d] outline-none transition focus:border-[#c78c06] focus:ring-4 focus:ring-[#c78c06]/15 dark:border-[#c78c06]/25 dark:bg-[#0f1826] dark:text-white"
+                  className="mt-1 w-full rounded-xl border border-[#071a3d]/15 bg-white/90 px-3.5 py-2.5 text-xs font-medium text-[#071a3d] outline-none transition focus:border-[#c78c06] focus:ring-4 focus:ring-[#c78c06]/15 dark:border-[#c78c06]/25 dark:bg-[#121c2b] dark:text-white"
                 />
               </label>
 
@@ -1123,7 +1137,7 @@ setAllOrders(
                   onChange={(event) =>
                     setProfileForm((prev) => ({ ...prev, gender: event.target.value }))
                   }
-                  className="mt-1 w-full rounded-xl border border-[#071a3d]/15 bg-white/90 px-3.5 py-2.5 text-xs font-medium text-[#071a3d] outline-none transition focus:border-[#c78c06] focus:ring-4 focus:ring-[#c78c06]/15 dark:border-[#c78c06]/25 dark:bg-[#0f1826] dark:text-white"
+                  className="mt-1 w-full rounded-xl border border-[#071a3d]/15 bg-white/90 px-3.5 py-2.5 text-xs font-medium text-[#071a3d] outline-none transition focus:border-[#c78c06] focus:ring-4 focus:ring-[#c78c06]/15 dark:border-[#c78c06]/25 dark:bg-[#121c2b] dark:text-white"
                 />
               </label>
 
@@ -1135,7 +1149,7 @@ setAllOrders(
                   onChange={(event) =>
                     setProfileForm((prev) => ({ ...prev, country: event.target.value }))
                   }
-                  className="mt-1 w-full rounded-xl border border-[#071a3d]/15 bg-white/90 px-3.5 py-2.5 text-xs font-medium text-[#071a3d] outline-none transition focus:border-[#c78c06] focus:ring-4 focus:ring-[#c78c06]/15 dark:border-[#c78c06]/25 dark:bg-[#0f1826] dark:text-white"
+                  className="mt-1 w-full rounded-xl border border-[#071a3d]/15 bg-white/90 px-3.5 py-2.5 text-xs font-medium text-[#071a3d] outline-none transition focus:border-[#c78c06] focus:ring-4 focus:ring-[#c78c06]/15 dark:border-[#c78c06]/25 dark:bg-[#121c2b] dark:text-white"
                 />
               </label>
             </div>
@@ -1144,7 +1158,7 @@ setAllOrders(
                 {profileFields.map(({ key, label }) => (
                   <div
                     key={key}
-                    className="rounded-2xl border border-[#071a3d]/10 bg-[#fdf7d3]/50 px-4 py-3 dark:border-[#c78c06]/20 dark:bg-[#0f1826]"
+                    className="rounded-2xl border border-[#071a3d]/10 bg-[#fdf7d3]/50 px-4 py-3 dark:border-[#c78c06]/20 dark:bg-[#121c2b]"
                   >
                     <p className="text-[10px] font-bold uppercase tracking-wide text-[#071a3d]/50 dark:text-[#ddd3d2]/60">
                       {label}
@@ -1184,7 +1198,7 @@ setAllOrders(
             )}
           </div>
         ) : (
-          <div className="rounded-3xl border border-[#071a3d]/10 bg-white/80 p-6 text-center shadow-[0_12px_40px_-24px_rgba(7,26,61,0.4)] backdrop-blur-sm dark:border-[#c78c06]/20 dark:bg-[#131e2e]">
+          <div className="rounded-3xl border border-[#071a3d]/10 bg-white/80 p-6 text-center shadow-[0_12px_40px_-24px_rgba(7,26,61,0.4)] backdrop-blur-sm dark:border-[#c78c06]/20 dark:bg-[#22333b]">
             <p className="text-sm font-semibold text-[#071a3d] dark:text-[#ddd3d2]">
               You are not signed in.
             </p>
@@ -1204,13 +1218,12 @@ setAllOrders(
   )
 
   return (
-    <div className="min-h-screen bg-[#fdf7d3] text-[#071a3d] dark:bg-[#070f1c] dark:text-[#ddd3d2] font-sans flex flex-col md:flex-row overflow-x-hidden selection:bg-[#ffee8c] selection:text-[#071a3d] transition-colors duration-300">
+    <div className="min-h-screen bg-[#fdf7d3] text-[#071a3d] dark:bg-black dark:text-[#ddd3d2] font-sans flex flex-col md:flex-row overflow-x-hidden selection:bg-[#ffee8c] selection:text-[#071a3d] transition-colors duration-300">
       
       {/* ========================================== */}
       {/* DESKTOP COLLAPSIBLE SIDEBAR                */}
       {/* ========================================== */}
-      <aside className={`hidden md:flex ${sidebarCollapsed ? 'w-20' : 'w-64'} border-r border-[#071a3d]/10 bg-gradient-to-b from-white via-[#fffdf5] to-[#fff7d9] dark:from-[#0f1d31] dark:via-[#0b1728] dark:to-[#081221] dark:border-[#c78c06]/20 flex-col shrink-0 self-stretch min-h-screen z-40 shadow-[0_0_40px_-20px_rgba(7,26,61,0.4)] transition-all duration-300`}>
-        <div className="sticky top-0 flex h-screen max-h-screen flex-col justify-between overflow-hidden p-3.5">
+      <aside className={`hidden md:flex ${sidebarCollapsed ? 'w-20' : 'w-64'} border-r border-[#071a3d]/10 bg-gradient-to-b from-white via-[#fffdf5] to-[#fff7d9] dark:from-[#121c2b] dark:via-[#0c1421] dark:to-[#000000] dark:border-[#c78c06]/20 flex-col justify-between shrink-0 self-stretch min-h-screen p-3.5 z-40 shadow-[0_0_40px_-20px_rgba(7,26,61,0.4)] transition-all duration-300`}>
         <div className="space-y-5 flex flex-col flex-1 min-h-0">
           {/* Logo & Toggle Hide Button */}
           <div className="flex items-center justify-between border-b border-[#071a3d]/10 dark:border-[#c78c06]/20 pb-3">
@@ -1253,7 +1266,7 @@ setAllOrders(
                     sidebarCollapsed ? 'justify-center' : ''
                   } ${
                     isActive
-                      ? 'bg-gradient-to-r from-[#071a3d] to-[#1e3a66] text-white shadow-lg shadow-[#071a3d]/25 dark:from-[#c78c06] dark:to-[#e0a51a] dark:text-black font-bold'
+                      ? 'bg-[#071a3d] text-white shadow-lg shadow-[#071a3d]/25 dark:bg-gradient-to-r dark:from-[#c78c06] dark:to-[#e0a51a] dark:text-black font-bold'
                       : 'text-[#071a3d]/70 hover:bg-[#ffee8c]/60 hover:text-[#071a3d] dark:text-[#ddd3d2]/70 dark:hover:bg-[#22333b] dark:hover:text-white'
                   }`}
                 >
@@ -1332,7 +1345,6 @@ setAllOrders(
             </div>
           )}
         </div>
-        </div>
       </aside>
 
       {/* ========================================== */}
@@ -1385,7 +1397,7 @@ setAllOrders(
                       }}
                       className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold ${
                         isActive
-                          ? 'bg-gradient-to-r from-[#071a3d] to-[#1e3a66] text-white shadow-lg shadow-[#071a3d]/25 dark:from-[#c78c06] dark:to-[#e0a51a] dark:text-black font-bold'
+                          ? 'bg-[#071a3d] text-white shadow-lg shadow-[#071a3d]/25 dark:bg-gradient-to-r dark:from-[#c78c06] dark:to-[#e0a51a] dark:text-black font-bold'
                           : 'text-[#071a3d]/70 dark:text-[#ddd3d2]/70'
                       }`}
                     >
@@ -1622,7 +1634,7 @@ setAllOrders(
           <>
             {/* ROW 1: 5 TOP KPI CARDS */}
             <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-              <div className="group relative overflow-hidden rounded-2xl border border-[#071a3d]/10 bg-white/80 p-4 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-xl dark:border-[#c78c06]/20 dark:bg-[#131e2e] flex flex-col justify-between">
+              <div className="group relative overflow-hidden rounded-2xl border border-[#071a3d]/10 bg-white/80 p-4 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-xl dark:border-[#c78c06]/20 dark:bg-[#22333b] flex flex-col justify-between">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-semibold text-[#071a3d]/70 dark:text-[#ddd3d2]/70">Total Sales</span>
                   <div className="p-2 rounded-xl bg-[#071a3d]/10 text-[#071a3d] dark:bg-[#c78c06]/20 dark:text-[#c78c06]">
@@ -1639,7 +1651,7 @@ setAllOrders(
                 </div>
               </div>
 
-              <div className="group relative overflow-hidden rounded-2xl border border-[#071a3d]/10 bg-white/80 p-4 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-xl dark:border-[#c78c06]/20 dark:bg-[#131e2e] flex flex-col justify-between">
+              <div className="group relative overflow-hidden rounded-2xl border border-[#071a3d]/10 bg-white/80 p-4 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-xl dark:border-[#c78c06]/20 dark:bg-[#22333b] flex flex-col justify-between">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-semibold text-[#071a3d]/70 dark:text-[#ddd3d2]/70">Orders</span>
                   <div className="p-2 rounded-xl bg-[#071a3d]/10 text-[#071a3d] dark:bg-[#c78c06]/20 dark:text-[#c78c06]">
@@ -1656,7 +1668,7 @@ setAllOrders(
                 </div>
               </div>
 
-              <div className="group relative overflow-hidden rounded-2xl border border-[#071a3d]/10 bg-white/80 p-4 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-xl dark:border-[#c78c06]/20 dark:bg-[#131e2e] flex flex-col justify-between">
+              <div className="group relative overflow-hidden rounded-2xl border border-[#071a3d]/10 bg-white/80 p-4 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-xl dark:border-[#c78c06]/20 dark:bg-[#22333b] flex flex-col justify-between">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-semibold text-[#071a3d]/70 dark:text-[#ddd3d2]/70">New Customers</span>
                   <div className="p-2 rounded-xl bg-[#071a3d]/10 text-[#071a3d] dark:bg-[#c78c06]/20 dark:text-[#c78c06]">
@@ -1673,7 +1685,7 @@ setAllOrders(
                 </div>
               </div>
 
-              <div className="group relative overflow-hidden rounded-2xl border border-[#071a3d]/10 bg-white/80 p-4 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-xl dark:border-[#c78c06]/20 dark:bg-[#131e2e] flex flex-col justify-between">
+              <div className="group relative overflow-hidden rounded-2xl border border-[#071a3d]/10 bg-white/80 p-4 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-xl dark:border-[#c78c06]/20 dark:bg-[#22333b] flex flex-col justify-between">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-semibold text-[#071a3d]/70 dark:text-[#ddd3d2]/70">Avg. Order Value</span>
                   <div className="p-2 rounded-xl bg-[#071a3d]/10 text-[#071a3d] dark:bg-[#c78c06]/20 dark:text-[#c78c06]">
@@ -1690,7 +1702,7 @@ setAllOrders(
                 </div>
               </div>
 
-              <div className="group relative overflow-hidden rounded-2xl border border-[#071a3d]/10 bg-white/80 p-4 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-xl dark:border-[#c78c06]/20 dark:bg-[#131e2e] flex flex-col justify-between">
+              <div className="group relative overflow-hidden rounded-2xl border border-[#071a3d]/10 bg-white/80 p-4 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-xl dark:border-[#c78c06]/20 dark:bg-[#22333b] flex flex-col justify-between">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-semibold text-[#071a3d]/70 dark:text-[#ddd3d2]/70">Conversion Rate</span>
                   <div className="p-2 rounded-xl bg-[#071a3d]/10 text-[#071a3d] dark:bg-[#c78c06]/20 dark:text-[#c78c06]">
@@ -1710,7 +1722,7 @@ setAllOrders(
 
             {/* ROW 2: 3 DATA VISUALIZATIONS */}
             <section className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-              <div className="lg:col-span-5 bg-white/80 dark:bg-[#131e2e] rounded-3xl p-5 border border-[#071a3d]/10 dark:border-[#c78c06]/20 shadow-[0_12px_40px_-24px_rgba(7,26,61,0.4)] flex flex-col justify-between min-h-[250px]">
+              <div className="lg:col-span-5 bg-white/80 dark:bg-[#22333b] rounded-3xl p-5 border border-[#071a3d]/10 dark:border-[#c78c06]/20 shadow-[0_12px_40px_-24px_rgba(7,26,61,0.4)] flex flex-col justify-between min-h-[250px]">
                 <div className="flex items-center justify-between mb-3">
                   <div>
                     <h3 className="text-sm font-bold text-[#071a3d] dark:text-white">Sales Overview</h3>
@@ -1854,7 +1866,7 @@ setAllOrders(
                 </div>
               </div>
 
-              <div className="lg:col-span-3 bg-white/80 dark:bg-[#131e2e] rounded-3xl p-5 border border-[#071a3d]/10 dark:border-[#c78c06]/20 shadow-[0_12px_40px_-24px_rgba(7,26,61,0.4)] flex flex-col justify-between min-h-[250px]">
+              <div className="lg:col-span-3 bg-white/80 dark:bg-[#22333b] rounded-3xl p-5 border border-[#071a3d]/10 dark:border-[#c78c06]/20 shadow-[0_12px_40px_-24px_rgba(7,26,61,0.4)] flex flex-col justify-between min-h-[250px]">
                 <div className="flex items-center justify-between mb-2">
                   <h3 className="text-sm font-bold text-[#071a3d] dark:text-white">Sales by Channel</h3>
                   <HelpCircle className="size-3.5 text-[#071a3d]/40 dark:text-[#ddd3d2]/40 cursor-pointer" />
@@ -1874,7 +1886,7 @@ setAllOrders(
                 </p>
               </div>
 
-              <div className="lg:col-span-4 bg-white/80 dark:bg-[#131e2e] rounded-3xl p-5 border border-[#071a3d]/10 dark:border-[#c78c06]/20 shadow-[0_12px_40px_-24px_rgba(7,26,61,0.4)] flex flex-col justify-between min-h-[250px]">
+              <div className="lg:col-span-4 bg-white/80 dark:bg-[#22333b] rounded-3xl p-5 border border-[#071a3d]/10 dark:border-[#c78c06]/20 shadow-[0_12px_40px_-24px_rgba(7,26,61,0.4)] flex flex-col justify-between min-h-[250px]">
                 <div className="flex items-center justify-between mb-2">
                   <h3 className="text-sm font-bold text-[#071a3d] dark:text-white">Sales by Region</h3>
                   <Globe className="size-4 text-[#071a3d]/60 dark:text-[#c78c06]" />
@@ -1924,7 +1936,7 @@ setAllOrders(
 
             {/* ROW 3: 3 CONTENT PANELS */}
             <section className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-              <div className="lg:col-span-4 bg-white/80 dark:bg-[#131e2e] rounded-3xl p-5 border border-[#071a3d]/10 dark:border-[#c78c06]/20 shadow-[0_12px_40px_-24px_rgba(7,26,61,0.4)] flex flex-col justify-between">
+              <div className="lg:col-span-4 bg-white/80 dark:bg-[#22333b] rounded-3xl p-5 border border-[#071a3d]/10 dark:border-[#c78c06]/20 shadow-[0_12px_40px_-24px_rgba(7,26,61,0.4)] flex flex-col justify-between">
                 <div>
                   <div className="flex items-center justify-between mb-4">
                     <h3 className="text-sm font-bold text-[#071a3d] dark:text-white">Top Products</h3>
@@ -1983,7 +1995,7 @@ setAllOrders(
                 </button>
               </div>
 
-              <div className="lg:col-span-5 bg-white/80 dark:bg-[#131e2e] rounded-3xl p-5 border border-[#071a3d]/10 dark:border-[#c78c06]/20 shadow-[0_12px_40px_-24px_rgba(7,26,61,0.4)] flex flex-col justify-between">
+              <div className="lg:col-span-5 bg-white/80 dark:bg-[#22333b] rounded-3xl p-5 border border-[#071a3d]/10 dark:border-[#c78c06]/20 shadow-[0_12px_40px_-24px_rgba(7,26,61,0.4)] flex flex-col justify-between">
                 <div>
                   <div className="flex items-center justify-between mb-4">
                     <h3 className="text-sm font-bold text-[#071a3d] dark:text-white">Recent Orders</h3>
@@ -2047,7 +2059,7 @@ setAllOrders(
                 </button>
               </div>
 
-              <div className="lg:col-span-3 bg-white/80 dark:bg-[#131e2e] rounded-3xl p-5 border border-[#071a3d]/10 dark:border-[#c78c06]/20 shadow-[0_12px_40px_-24px_rgba(7,26,61,0.4)] flex flex-col justify-between">
+              <div className="lg:col-span-3 bg-white/80 dark:bg-[#22333b] rounded-3xl p-5 border border-[#071a3d]/10 dark:border-[#c78c06]/20 shadow-[0_12px_40px_-24px_rgba(7,26,61,0.4)] flex flex-col justify-between">
                 <div>
                   <div className="flex items-center justify-between mb-2">
                     <h3 className="text-sm font-bold text-[#071a3d] dark:text-white">Sales Target</h3>
@@ -2079,7 +2091,7 @@ setAllOrders(
           {/* Sub-pages for Overview, Sales, Leads, Customers, Products, Reports, Calendar, Settings */}
         
           {activeNav === 'Products' ? (
-  <div className="bg-white/80 dark:bg-[#131e2e] rounded-3xl p-8 border border-[#071a3d]/10 dark:border-[#c78c06]/20 shadow-[0_12px_40px_-24px_rgba(7,26,61,0.4)] min-h-[500px]">
+  <div className="bg-white/80 dark:bg-[#22333b] rounded-3xl p-8 border border-[#071a3d]/10 dark:border-[#c78c06]/20 shadow-[0_12px_40px_-24px_rgba(7,26,61,0.4)] min-h-[500px]">
     <h2 className="text-xl font-bold text-[#071a3d] dark:text-white">
       Products Workspace
     </h2>
@@ -2221,7 +2233,7 @@ setAllOrders(
     </div>
   </div>
                     ) : activeNav === 'Orders' ? (
-  <div className="bg-white/80 dark:bg-[#131e2e] rounded-3xl p-8 border border-[#071a3d]/10 dark:border-[#c78c06]/20 shadow-[0_12px_40px_-24px_rgba(7,26,61,0.4)] min-h-[500px]">
+  <div className="bg-white/80 dark:bg-[#22333b] rounded-3xl p-8 border border-[#071a3d]/10 dark:border-[#c78c06]/20 shadow-[0_12px_40px_-24px_rgba(7,26,61,0.4)] min-h-[500px]">
     <h2 className="text-xl font-bold text-[#071a3d] dark:text-white">
       Orders Workspace
     </h2>
@@ -2315,7 +2327,7 @@ setAllOrders(
 ) : activeNav === 'Settings' ? (
   settingsWorkspace
 ) : (
-  <div className="bg-white/80 dark:bg-[#131e2e] rounded-3xl p-8 border border-[#071a3d]/10 dark:border-[#c78c06]/20 shadow-[0_12px_40px_-24px_rgba(7,26,61,0.4)] min-h-[500px] flex flex-col items-center justify-center text-center">
+  <div className="bg-white/80 dark:bg-[#22333b] rounded-3xl p-8 border border-[#071a3d]/10 dark:border-[#c78c06]/20 shadow-[0_12px_40px_-24px_rgba(7,26,61,0.4)] min-h-[500px] flex flex-col items-center justify-center text-center">
             <div className="size-16 rounded-2xl bg-[#071a3d]/10 text-[#071a3d] dark:bg-[#c78c06]/20 dark:text-[#c78c06] flex items-center justify-center mb-4">
               <BarChart3 className="size-8" />
             </div>
