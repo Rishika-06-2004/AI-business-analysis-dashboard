@@ -10,6 +10,7 @@ import {
   ArrowLeft,
   BarChart3,
   Calendar as CalendarIcon,
+  Camera,
   Check,
   ChevronDown,
   ChevronLeft,
@@ -349,6 +350,8 @@ setAllOrders(
   })
   const [isEditingProfile, setIsEditingProfile] = useState(false)
   const [profileNotice, setProfileNotice] = useState('')
+  const [avatarPreview, setAvatarPreview] = useState('')
+  const avatarInputRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
     if (!user) return
@@ -359,6 +362,7 @@ setAllOrders(
       gender: user.gender ?? '',
       country: user.country ?? '',
     })
+    setAvatarPreview(user.avatarUrl ?? '')
   }, [user])
   const [productSort, setProductSort] = useState<'sales' | 'quantity'>('sales');
   const sortedProducts = [...allProducts].sort((a, b) => {
@@ -1011,6 +1015,45 @@ setAllOrders(
     { key: 'country', label: 'Country' },
   ] as const
 
+  const handleAvatarChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file) return
+
+    if (!file.type.startsWith('image/')) {
+      setProfileNotice('Please choose an image file for your photo.')
+      return
+    }
+
+    setIsEditingProfile(true)
+
+    const reader = new FileReader()
+    reader.onload = () => {
+      const image = new window.Image()
+      image.onload = () => {
+        const size = 160
+        const canvas = document.createElement('canvas')
+        canvas.width = size
+        canvas.height = size
+
+        const context = canvas.getContext('2d')
+        if (!context) return
+
+        const min = Math.min(image.width, image.height)
+        const offsetX = (image.width - min) / 2
+        const offsetY = (image.height - min) / 2
+
+        context.drawImage(image, offsetX, offsetY, min, min, 0, 0, size, size)
+        setAvatarPreview(canvas.toDataURL('image/jpeg', 0.85))
+        setProfileNotice('Photo ready. Click Save Changes to keep it.')
+      }
+
+      image.src = String(reader.result)
+    }
+
+    reader.readAsDataURL(file)
+  }
+
   const handleSaveProfile = () => {
     if (!user) return
 
@@ -1020,6 +1063,7 @@ setAllOrders(
       lastName: profileForm.lastName.trim() || user.lastName,
       gender: profileForm.gender.trim() || user.gender,
       country: profileForm.country.trim() || user.country,
+      avatarUrl: avatarPreview || undefined,
     })
 
     setIsEditingProfile(false)
@@ -1059,21 +1103,32 @@ setAllOrders(
           </div>
 
           <div className="relative shrink-0">
-            <div className="grid size-32 sm:size-40 lg:size-48 place-items-center rounded-full bg-gradient-to-br from-[#071a3d] via-[#1e3a66] to-[#c78c06] text-5xl sm:text-6xl font-extrabold text-[#ffee8c] shadow-2xl ring-4 ring-white/80 dark:from-[#c78c06] dark:via-[#e0a51a] dark:to-[#071a3d] dark:text-black dark:ring-[#c78c06]/20">
-              {(profileForm.firstName || user?.firstName || 'U').charAt(0).toUpperCase()}
+            <div className="grid size-32 sm:size-40 lg:size-48 place-items-center overflow-hidden rounded-full bg-gradient-to-br from-[#071a3d] via-[#1e3a66] to-[#c78c06] text-5xl sm:text-6xl font-extrabold text-[#ffee8c] shadow-2xl ring-4 ring-white/80 dark:from-[#c78c06] dark:via-[#e0a51a] dark:to-[#071a3d] dark:text-black dark:ring-[#c78c06]/20">
+              {avatarPreview ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={avatarPreview} alt="Profile photo" className="size-full object-cover" />
+              ) : (
+                (profileForm.firstName || user?.firstName || 'U').charAt(0).toUpperCase()
+              )}
             </div>
             {user && (
-              <button
-                type="button"
-                onClick={() => {
-                  setIsEditingProfile((value) => !value)
-                  setProfileNotice('')
-                }}
-                title={isEditingProfile ? 'Cancel editing' : 'Edit profile'}
-                className="absolute bottom-2 right-2 grid size-9 place-items-center rounded-full border border-[#071a3d]/15 bg-white text-[#071a3d] shadow-lg transition hover:scale-105 hover:bg-[#ffee8c] dark:border-[#c78c06]/40 dark:bg-[#22333b] dark:text-[#c78c06] dark:hover:bg-[#c78c06] dark:hover:text-black"
-              >
-                {isEditingProfile ? <X className="size-4" /> : <Pencil className="size-4" />}
-              </button>
+              <>
+                <input
+                  ref={avatarInputRef}
+                  type="file"
+                  accept="image/*"
+                  onChange={handleAvatarChange}
+                  className="hidden"
+                />
+                <button
+                  type="button"
+                  onClick={() => avatarInputRef.current?.click()}
+                  title="Change profile photo"
+                  className="absolute bottom-2 right-2 grid size-9 place-items-center rounded-full border border-[#071a3d]/15 bg-white text-[#071a3d] shadow-lg transition hover:scale-105 hover:bg-[#ffee8c] dark:border-[#c78c06]/40 dark:bg-[#22333b] dark:text-[#c78c06] dark:hover:bg-[#c78c06] dark:hover:text-black"
+                >
+                  <Camera className="size-4" />
+                </button>
+              </>
             )}
           </div>
         </div>
@@ -1282,16 +1337,24 @@ setAllOrders(
         <div className="border-t border-[#071a3d]/15 dark:border-[#c78c06]/20 pt-3 mt-auto">
           {user ? (
             <div className="relative">
-              <button
-                type="button"
-                onClick={() => setUserMenuOpen(!userMenuOpen)}
-                className={`w-full flex items-center justify-between p-2 rounded-xl bg-[#fdf7d3] dark:bg-[#1a2738] border border-[#071a3d]/10 dark:border-[#c78c06]/30 ${
+              <div
+                className={`w-full flex items-center justify-between gap-1 p-2 rounded-xl bg-[#fdf7d3] dark:bg-[#1a2738] border border-[#071a3d]/10 dark:border-[#c78c06]/30 ${
                   sidebarCollapsed ? 'justify-center' : ''
                 }`}
               >
-                <div className="flex items-center gap-2.5 overflow-hidden">
-                  <div className="size-8 rounded-full bg-[#071a3d] text-[#ffee8c] dark:bg-[#c78c06] dark:text-black font-bold flex items-center justify-center text-xs shrink-0">
-                    {user.firstName ? user.firstName[0].toUpperCase() : 'U'}
+                <button
+                  type="button"
+                  onClick={() => setUserMenuOpen(!userMenuOpen)}
+                  title={sidebarCollapsed ? `${user.firstName} ${user.lastName}` : undefined}
+                  className="flex flex-1 items-center gap-2.5 overflow-hidden text-left"
+                >
+                  <div className="size-8 rounded-full bg-[#071a3d] text-[#ffee8c] dark:bg-[#c78c06] dark:text-black font-bold flex items-center justify-center text-xs shrink-0 overflow-hidden">
+                    {user.avatarUrl ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={user.avatarUrl} alt="Profile" className="size-full object-cover" />
+                    ) : (
+                      user.firstName ? user.firstName[0].toUpperCase() : 'U'
+                    )}
                   </div>
                   {!sidebarCollapsed && (
                     <div className="truncate text-left">
@@ -1303,13 +1366,47 @@ setAllOrders(
                       </p>
                     </div>
                   )}
-                </div>
-                {!sidebarCollapsed && <ChevronDown className="size-3.5 text-[#071a3d]/60 dark:text-[#ddd3d2]/60" />}
-              </button>
+                </button>
+                {!sidebarCollapsed && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setActiveNav('Settings')
+                        setIsEditingProfile(true)
+                        setProfileNotice('')
+                        setUserMenuOpen(false)
+                      }}
+                      title="Edit profile"
+                      className="p-1.5 rounded-lg text-[#071a3d]/70 transition hover:bg-[#ffee8c] hover:text-[#071a3d] dark:text-[#ddd3d2]/70 dark:hover:bg-[#22333b] dark:hover:text-[#c78c06] shrink-0"
+                    >
+                      <Pencil className="size-3.5" />
+                    </button>
+                    <ChevronDown
+                      className={`size-3.5 shrink-0 text-[#071a3d]/60 transition dark:text-[#ddd3d2]/60 ${
+                        userMenuOpen ? 'rotate-180' : ''
+                      }`}
+                    />
+                  </>
+                )}
+              </div>
 
               {/* Sign Out Menu Dropdown */}
               {userMenuOpen && (
                 <div className="absolute bottom-full mb-2 left-0 w-full bg-white dark:bg-[#192434] border border-[#071a3d]/20 dark:border-[#c78c06]/40 rounded-xl p-2 shadow-xl z-50">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActiveNav('Settings')
+                      setIsEditingProfile(true)
+                      setProfileNotice('')
+                      setUserMenuOpen(false)
+                    }}
+                    className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-bold text-[#071a3d] hover:bg-[#ffee8c] dark:text-[#ddd3d2] dark:hover:bg-[#22333b] transition"
+                  >
+                    <Pencil className="size-3.5" />
+                    <span>Edit Profile</span>
+                  </button>
                   <button
                     type="button"
                     onClick={() => {

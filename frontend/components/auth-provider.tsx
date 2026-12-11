@@ -13,6 +13,7 @@ export interface UserProfile {
   country?: string
   inOrganization?: 'yes' | 'no'
   organizationName?: string
+  avatarUrl?: string
   industry?: string
   orgAddress?: string
   orgCountry?: string
