@@ -40,6 +40,17 @@ import {
   X,
 } from 'lucide-react'
 
+const CHANNEL_COLORS = [
+  '#c78c06',
+  '#071a3d',
+  '#e0a51a',
+  '#22446f',
+  '#8a6d3b',
+  '#4b6a8f',
+  '#d9b44a',
+  '#5c7fa3',
+]
+
 function WorkspaceHeader({
   icon,
   title,
@@ -245,6 +256,17 @@ setAllOrders(
   }))
 )
 
+  setSalesByChannel(
+    (response.dashboard.sales_by_channel ?? []).map((item, index) => ({
+      channel: item.channel,
+      amount: item.amount.toLocaleString("en-IN", {
+        maximumFractionDigits: 2,
+      }),
+      pct: item.pct,
+      color: CHANNEL_COLORS[index % CHANNEL_COLORS.length],
+    }))
+  )
+
   const backendKpis = response.dashboard.kpis as {
     totalSales?: { value: string; change: string; up: boolean } | null
     orders?: { value: string; change: string; up: boolean } | null
@@ -301,7 +323,7 @@ setAllOrders(
   const [salesOverviewData, setSalesOverviewData] = useState<
     Array<{ label: string; value: number }>
   >([])
-  const [salesByChannel] = useState<Array<{ channel: string; amount: string; pct: string; color: string }>>([])
+  const [salesByChannel, setSalesByChannel] = useState<Array<{ channel: string; amount: string; pct: number; color: string }>>([])
   const [salesByRegion, setSalesByRegion] = useState<
   Array<{ region: string; amount: string; growth: string; up: boolean }>
   >([])
@@ -788,6 +810,21 @@ setAllOrders(
 
   const columnProfile = dashboardData?.dashboard.columns ?? []
 
+  const channelTotal = salesByChannel.reduce(
+    (sum, item) => sum + Number(item.amount.replace(/,/g, '')),
+    0
+  )
+  let channelCursor = 0
+  const channelGradient = salesByChannel.length
+    ? `conic-gradient(${salesByChannel
+        .map((item) => {
+          const start = channelCursor
+          channelCursor += item.pct
+          return `${item.color} ${start}% ${channelCursor}%`
+        })
+        .join(', ')})`
+    : undefined
+
   const handleExportColumns = () => {
     if (columnProfile.length === 0) {
       alert('Upload a file first to export a column profile.')
@@ -1008,13 +1045,6 @@ setAllOrders(
     </div>
   )
 
-  const profileFields = [
-    { key: 'firstName', label: 'First Name' },
-    { key: 'lastName', label: 'Last Name' },
-    { key: 'gender', label: 'Gender' },
-    { key: 'country', label: 'Country' },
-  ] as const
-
   const handleAvatarChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]
     event.target.value = ''
@@ -1072,6 +1102,11 @@ setAllOrders(
 
   const settingsWorkspace = (
     <div className="space-y-5">
+      {profileNotice && (
+        <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-xs font-bold text-emerald-700 dark:text-emerald-300">
+          {profileNotice}
+        </div>
+      )}
       <div className="relative overflow-hidden rounded-3xl border border-[#071a3d]/10 bg-gradient-to-br from-white via-[#fffdf3] to-[#fff6ce] p-6 sm:p-8 shadow-[0_18px_50px_-24px_rgba(7,26,61,0.45)] dark:border-[#c78c06]/25 dark:from-[#22333b] dark:via-[#121c2b] dark:to-[#0c1421]">
         <div className="pointer-events-none absolute -right-20 -top-24 size-64 rounded-full bg-[#c78c06]/15 blur-3xl" />
         <div className="pointer-events-none absolute -bottom-24 left-1/3 size-56 rounded-full bg-[#071a3d]/10 blur-3xl dark:bg-[#c78c06]/10" />
@@ -1135,30 +1170,15 @@ setAllOrders(
       </div>
 
         {user ? (
+          isEditingProfile && (
           <div className="rounded-3xl border border-[#071a3d]/10 bg-white/80 p-5 sm:p-6 shadow-[0_12px_40px_-24px_rgba(7,26,61,0.4)] backdrop-blur-sm dark:border-[#c78c06]/20 dark:bg-[#22333b]">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <h3 className="text-sm font-bold text-[#071a3d] dark:text-white">Profile details</h3>
-                <p className="mt-0.5 text-xs text-[#071a3d]/60 dark:text-[#ddd3d2]/70">
-                  {isEditingProfile ? 'Update your details and save.' : 'Your account information.'}
-                </p>
-              </div>
-              {!isEditingProfile && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsEditingProfile(true)
-                    setProfileNotice('')
-                  }}
-                  className="inline-flex items-center gap-2 rounded-xl border border-[#071a3d]/20 px-4 py-2 text-xs font-bold text-[#071a3d] transition hover:bg-[#ffee8c] dark:border-[#c78c06]/30 dark:text-[#ddd3d2] dark:hover:bg-[#c78c06] dark:hover:text-black"
-                >
-                  <Pencil className="size-3.5" />
-                  Edit
-                </button>
-              )}
+            <div>
+              <h3 className="text-sm font-bold text-[#071a3d] dark:text-white">Edit profile</h3>
+              <p className="mt-0.5 text-xs text-[#071a3d]/60 dark:text-[#ddd3d2]/70">
+                Update your details and save.
+              </p>
             </div>
 
-            {isEditingProfile ? (
             <div className="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-3">
               <label className="text-xs font-semibold text-[#071a3d]/70 dark:text-[#ddd3d2]/70">
                 First Name
@@ -1208,23 +1228,6 @@ setAllOrders(
                 />
               </label>
             </div>
-            ) : (
-              <div className="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {profileFields.map(({ key, label }) => (
-                  <div
-                    key={key}
-                    className="rounded-2xl border border-[#071a3d]/10 bg-[#fdf7d3]/50 px-4 py-3 dark:border-[#c78c06]/20 dark:bg-[#121c2b]"
-                  >
-                    <p className="text-[10px] font-bold uppercase tracking-wide text-[#071a3d]/50 dark:text-[#ddd3d2]/60">
-                      {label}
-                    </p>
-                    <p className="mt-1 truncate text-sm font-bold text-[#071a3d] dark:text-white">
-                      {profileForm[key] || '—'}
-                    </p>
-                  </div>
-                ))}
-              </div>
-            )}
 
             {isEditingProfile && (
               <div className="mt-5 flex flex-wrap items-center gap-3">
@@ -1246,12 +1249,8 @@ setAllOrders(
               </div>
             )}
 
-            {profileNotice && (
-              <p className="mt-4 text-xs font-bold text-emerald-600 dark:text-emerald-400">
-                {profileNotice}
-              </p>
-            )}
           </div>
+          )
         ) : (
           <div className="rounded-3xl border border-[#071a3d]/10 bg-white/80 p-6 text-center shadow-[0_12px_40px_-24px_rgba(7,26,61,0.4)] backdrop-blur-sm dark:border-[#c78c06]/20 dark:bg-[#22333b]">
             <p className="text-sm font-semibold text-[#071a3d] dark:text-[#ddd3d2]">
@@ -1629,7 +1628,7 @@ setAllOrders(
                 }
               }}
               className="hidden"
-              accept=".xlsx,.xls,.csv,.tsv,.json,.pdf,.docx"
+              accept=".xlsx,.xls,.csv,.pdf"
             />
 
             {/* Left Action Buttons (+ File Attachment & Search Icon) */}
@@ -1743,7 +1742,7 @@ setAllOrders(
                     {kpis.totalSales ? kpis.totalSales.value : '—'}
                   </div>
                   <div className="flex items-center gap-1 mt-1 text-[11px] font-medium text-[#071a3d]/50 dark:text-[#ddd3d2]/50 font-mono">
-                    No backend data
+                    {kpis.totalSales ? 'From uploaded file' : 'No backend data'}
                   </div>
                 </div>
               </div>
@@ -1760,7 +1759,7 @@ setAllOrders(
                     {kpis.orders ? kpis.orders.value : '—'}
                   </div>
                   <div className="flex items-center gap-1 mt-1 text-[11px] font-medium text-[#071a3d]/50 dark:text-[#ddd3d2]/50 font-mono">
-                    No backend data
+                    {kpis.orders ? 'From uploaded file' : 'No backend data'}
                   </div>
                 </div>
               </div>
@@ -1777,7 +1776,7 @@ setAllOrders(
                     {kpis.customers ? kpis.customers.value : '—'}
                   </div>
                   <div className="flex items-center gap-1 mt-1 text-[11px] font-medium text-[#071a3d]/50 dark:text-[#ddd3d2]/50 font-mono">
-                    No backend data
+                    {kpis.customers ? 'From uploaded file' : 'No backend data'}
                   </div>
                 </div>
               </div>
@@ -1794,7 +1793,7 @@ setAllOrders(
                     {kpis.avgOrderValue ? kpis.avgOrderValue.value : '—'}
                   </div>
                   <div className="flex items-center gap-1 mt-1 text-[11px] font-medium text-[#071a3d]/50 dark:text-[#ddd3d2]/50 font-mono">
-                    No backend data
+                    {kpis.avgOrderValue ? 'From uploaded file' : 'No backend data'}
                   </div>
                 </div>
               </div>
@@ -1811,7 +1810,7 @@ setAllOrders(
                     {kpis.conversionRate ? kpis.conversionRate.value : '—'}
                   </div>
                   <div className="flex items-center gap-1 mt-1 text-[11px] font-medium text-[#071a3d]/50 dark:text-[#ddd3d2]/50 font-mono">
-                    No backend data
+                    {kpis.conversionRate ? 'From uploaded file' : 'No backend data'}
                   </div>
                 </div>
               </div>
@@ -1969,18 +1968,43 @@ setAllOrders(
                   <HelpCircle className="size-3.5 text-[#071a3d]/40 dark:text-[#ddd3d2]/40 cursor-pointer" />
                 </div>
                 <div className="relative py-1 flex items-center justify-center">
-                  <svg className="size-28 transform -rotate-90" viewBox="0 0 100 100">
-                    <circle cx="50" cy="50" r="38" fill="none" stroke="rgba(7,26,61,0.08)" strokeWidth="11" />
-                    <circle cx="50" cy="50" r="38" fill="none" stroke="currentColor" className="text-[#071a3d]/20 dark:text-[#c78c06]/30" strokeWidth="11" />
-                  </svg>
-                  <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-                    <span className="text-[10px] text-[#071a3d]/50 dark:text-[#ddd3d2]/50 font-mono uppercase">Total</span>
-                    <span className="text-sm font-bold text-[#071a3d] dark:text-white">—</span>
+                  <div
+                    className="relative size-28 rounded-full"
+                    style={{
+                      background:
+                        channelGradient ??
+                        'conic-gradient(rgba(7,26,61,0.12) 0% 100%)',
+                    }}
+                  >
+                    <div className="absolute inset-[22%] flex flex-col items-center justify-center rounded-full bg-white text-center dark:bg-[#22333b]">
+                      <span className="font-mono text-[10px] uppercase text-[#071a3d]/50 dark:text-[#ddd3d2]/50">Total</span>
+                      <span className="text-sm font-bold text-[#071a3d] dark:text-white">
+                        {channelTotal > 0
+                          ? `₹${channelTotal.toLocaleString('en-IN', { maximumFractionDigits: 0 })}`
+                          : '—'}
+                      </span>
+                    </div>
                   </div>
                 </div>
-                <p className="text-[11px] text-center text-[#071a3d]/50 dark:text-[#ddd3d2]/50 font-mono border-t border-[#071a3d]/10 dark:border-[#c78c06]/20 pt-2">
-                  No channel records found
-                </p>
+                {salesByChannel.length > 0 ? (
+                  <ul className="mt-1 space-y-1.5">
+                    {salesByChannel.map((item) => (
+                      <li key={item.channel} className="flex items-center justify-between gap-2 text-[11px]">
+                        <span className="flex min-w-0 items-center gap-1.5">
+                          <span className="size-2 shrink-0 rounded-full" style={{ background: item.color }} />
+                          <span className="truncate font-semibold text-[#071a3d] dark:text-[#ddd3d2]">{item.channel}</span>
+                        </span>
+                        <span className="shrink-0 font-mono text-[#071a3d]/70 dark:text-[#ddd3d2]/70">
+                          {item.pct.toFixed(1)}%
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="text-[11px] text-center text-[#071a3d]/50 dark:text-[#ddd3d2]/50 font-mono border-t border-[#071a3d]/10 dark:border-[#c78c06]/20 pt-2">
+                    No channel records found
+                  </p>
+                )}
               </div>
 
               <div className="lg:col-span-4 bg-white/80 dark:bg-[#22333b] rounded-3xl p-5 border border-[#071a3d]/10 dark:border-[#c78c06]/20 shadow-[0_12px_40px_-24px_rgba(7,26,61,0.4)] flex flex-col justify-between min-h-[250px]">
@@ -2007,11 +2031,11 @@ setAllOrders(
             style={{
               width: `${
                 (Number(item.amount.replace(/,/g, "")) /
-                  Math.max(
+                  (Math.max(
                     ...salesByRegion.map((region) =>
                       Number(region.amount.replace(/,/g, ""))
                     )
-                  )) *
+                  ) || 1)) *
                 100
               }%`,
             }}
