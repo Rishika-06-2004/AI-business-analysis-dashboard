@@ -1,7 +1,7 @@
 'use client'
 
 import React, { createContext, useContext, useEffect, useState } from 'react'
-import { API_URL } from '@/lib/api'
+import { API_URL, setAccessToken } from '@/lib/api'
 
 export interface UserProfile {
   userId?: string
@@ -59,7 +59,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<UserProfile | null>(null)
   const [authModalOpen, setAuthModalOpen] = useState(false)
   const [authModalTab, setAuthModalTab] = useState<'login' | 'signup' | 'forgot-password'>('login')
-  const [isInitialized, setIsInitialized] = useState(false)
 
   useEffect(() => {
     try {
@@ -74,12 +73,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           parsed.firstName = 'Rishika'
           parsed.lastName = 'Bhowmick'
         }
+        // Reading persisted auth after mount avoids a hydration mismatch.
+        // eslint-disable-next-line react-hooks/set-state-in-effect
         setUser(parsed)
       }
     } catch {
       // ignore storage errors
-    } finally {
-      setIsInitialized(true)
     }
   }, [])
 
@@ -131,6 +130,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
 
       setUser(userProfile)
+      setAccessToken(data.access_token ?? null)
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(userProfile))
       } catch {
@@ -217,6 +217,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
 
     setUser(newUser)
+    setAccessToken(result.access_token ?? null)
 
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(newUser))
@@ -237,6 +238,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const logout = () => {
     setUser(null)
+    setAccessToken(null)
     try {
       localStorage.removeItem(STORAGE_KEY)
     } catch {

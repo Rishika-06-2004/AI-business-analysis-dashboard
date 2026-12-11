@@ -26,6 +26,13 @@ class LoginRequest(BaseModel):
     email: EmailStr
     password: str
 
+
+class ProfileUpdateRequest(BaseModel):
+    first_name: Optional[str] = None
+    last_name: Optional[str] = None
+    gender: Optional[str] = None
+    country: Optional[str] = None
+
 class ForgotPasswordRequest(BaseModel):
     email: EmailStr
 

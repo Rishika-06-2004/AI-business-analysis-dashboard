@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import Link from 'next/link'
 import { ChevronDown, LogOut, Menu, UserCheck, X } from 'lucide-react'
 import { useAuth } from './auth-provider'
 import { ThemeToggle } from './theme-toggle'
@@ -88,14 +89,14 @@ export function SiteHeader() {
         }`}
       >
         <div className="mx-auto flex h-16 max-w-[1200px] items-center justify-between px-4 sm:px-6">
-          <a href="/#home" className="flex items-center gap-3 shrink-0">
+          <Link href="/#home" className="flex items-center gap-3 shrink-0">
             <span className="relative grid size-8 place-items-center rounded-md bg-[#071a3d] dark:bg-[#c78c06]">
               <span className="block h-3 w-[2px] bg-[#ffee8c] dark:bg-black" />
               <span className="absolute bottom-[9px] left-[9px] block h-[6px] w-[2px] bg-[#ffee8c] dark:bg-white" />
               <span className="absolute right-[9px] bottom-[9px] block h-[9px] w-[2px] bg-white/70 dark:bg-black" />
             </span>
             <span className="font-serif text-[22px] leading-none text-[#071a3d] dark:text-[#ddd3d2] font-bold">InsightFlow</span>
-          </a>
+          </Link>
 
           <nav aria-label="Primary" className="hidden md:block">
             <ul className="flex items-center gap-0.5 sm:gap-1 lg:gap-1.5">
@@ -186,12 +187,12 @@ export function SiteHeader() {
               </>
             )}
 
-            <a
+            <Link
               href="/#connection"
               className="hidden h-10 whitespace-nowrap rounded-full bg-[#071a3d] dark:bg-[#c78c06] dark:text-black dark:hover:bg-[#ffee8c] px-4 lg:px-5 text-xs lg:text-sm font-medium text-white transition-all hover:bg-[#c78c06] hover:text-black sm:inline-flex items-center justify-center shrink-0 shadow-sm"
             >
               Upload a file
-            </a>
+            </Link>
             <button
               type="button"
               onClick={() => setOpen((v) => !v)}
@@ -221,14 +222,14 @@ export function SiteHeader() {
             <div className="space-y-6">
               {/* Drawer Top Bar */}
               <div className="flex items-center justify-between border-b border-[#071a3d]/10 pb-4 dark:border-[#c78c06]/20">
-                <a href="/#home" onClick={() => setOpen(false)} className="flex items-center gap-2">
+                <Link href="/#home" onClick={() => setOpen(false)} className="flex items-center gap-2">
                   <span className="relative grid size-7 place-items-center rounded-md bg-[#071a3d] dark:bg-[#c78c06]">
                     <span className="block h-2.5 w-[2px] bg-[#ffee8c] dark:bg-black" />
                     <span className="absolute bottom-[7px] left-[7px] block h-[5px] w-[2px] bg-[#ffee8c] dark:bg-white" />
                     <span className="absolute right-[7px] bottom-[7px] block h-[7px] w-[2px] bg-white/70 dark:bg-black" />
                   </span>
                   <span className="font-serif text-lg font-bold text-[#071a3d] dark:text-[#ddd3d2]">InsightFlow</span>
-                </a>
+                </Link>
                 <button
                   type="button"
                   onClick={() => setOpen(false)}
@@ -258,13 +259,13 @@ export function SiteHeader() {
 
               {/* Upload a file mobile button */}
               <div className="pt-2">
-                <a
+                <Link
                   href="/#connection"
                   onClick={() => setOpen(false)}
                   className="flex h-10 w-full items-center justify-center rounded-xl bg-[#071a3d] text-xs font-bold text-white transition-all hover:bg-[#c78c06] hover:text-black dark:bg-[#c78c06] dark:text-black dark:hover:bg-[#ffee8c]"
                 >
                   Upload a file
-                </a>
+                </Link>
               </div>
             </div>
 

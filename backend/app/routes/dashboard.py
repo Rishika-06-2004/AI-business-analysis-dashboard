@@ -1,8 +1,10 @@
 
 from uuid import UUID
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, Header, HTTPException
 
+from app.dependencies import get_optional_user_id
+from app.services.file_access import ensure_file_access
 from app.services.file_reader import (
     read_uploaded_file,
     InvalidFileIdError,
@@ -17,7 +19,12 @@ router = APIRouter()
 
 
 @router.get("/dashboard/{file_id}")
-def get_dashboard(file_id: UUID):
+def get_dashboard(
+    file_id: UUID,
+    user_id: str | None = Depends(get_optional_user_id),
+    file_token: str | None = Header(default=None, alias="X-File-Token"),
+):
+    ensure_file_access(str(file_id), file_token, user_id)
 
     try:
         # Step 1: Read the uploaded file

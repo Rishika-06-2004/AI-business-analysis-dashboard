@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { ApiError, getDashboardData } from '@/lib/api'
+import { ApiError, getAccessToken, getDashboardData, updateProfile } from '@/lib/api'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { ThemeToggle } from '@/components/theme-toggle'
@@ -156,8 +156,92 @@ export default function FullDashboardPage() {
   const [dashboardError, setDashboardError] = useState<string | null>(null)
   const uploadedFilename = dashboardData?.dashboard.filename
 
+
+
+  // Backend Ready Empty Data States
+  const [kpis, setKpis] = useState<{
+    totalSales: { value: string; change: string; up: boolean } | null
+    orders: { value: string; change: string; up: boolean } | null
+    customers: { value: string; change: string; up: boolean } | null
+    avgOrderValue: { value: string; change: string; up: boolean } | null
+    conversionRate: { value: string; change: string; up: boolean } | null
+  }>({
+    totalSales: null,
+    orders: null,
+    customers: null,
+    avgOrderValue: null,
+    conversionRate: null,
+  })
+
+  const [salesOverviewData, setSalesOverviewData] = useState<
+    Array<{ label: string; value: number }>
+  >([])
+  const [salesByChannel, setSalesByChannel] = useState<Array<{ channel: string; amount: string; pct: number; color: string }>>([])
+  const [salesByRegion, setSalesByRegion] = useState<
+  Array<{ region: string; amount: string; growth: string; up: boolean }>
+  >([])
+  const [topProducts, setTopProducts] = useState<Array<{
+  id: string
+  name: string
+  code: string
+  product_line: string
+  sales: number
+  quantity: number
+  }>>([])
+
+  const [allProducts, setAllProducts] = useState<Array<{
+  id: string
+  name: string
+  code: string
+  product_line: string
+  sales: number
+  quantity: number
+  }>>([])
+
+  const [recentOrders, setRecentOrders] = useState<Array<{
+  id: string;
+  customer: string;
+  date: string;
+  amount: string;
+  status: string;
+  }>>([])
+
+  const [allOrders, setAllOrders] = useState<Array<{
+  id: string;
+  customer: string;
+  date: string;
+  amount: string;
+  status: string;
+  }>>([]);
+
+  const [orderSort, setOrderSort] = useState<'date' | 'amount'>('date');
+  const [orderSearch, setOrderSearch] = useState('');
+  const [customerSearch, setCustomerSearch] = useState('');
+  const [profileForm, setProfileForm] = useState({
+    firstName: '',
+    lastName: '',
+    gender: '',
+    country: '',
+  })
+  const [isEditingProfile, setIsEditingProfile] = useState(false)
+  const [profileNotice, setProfileNotice] = useState('')
+
+  useEffect(() => {
+    if (!user) return
+
+    // Keep the edit form in sync when the signed-in user changes.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setProfileForm({
+      firstName: user.firstName ?? '',
+      lastName: user.lastName ?? '',
+      gender: user.gender ?? '',
+      country: user.country ?? '',
+    })
+  }, [user])
+
   useEffect(() => {
   const fileId = sessionStorage.getItem("dashboard_file_id")
+  const fileToken = sessionStorage.getItem("dashboard_file_token")
 
   if (!fileId) return
 
@@ -168,7 +252,7 @@ export default function FullDashboardPage() {
     setDashboardError(null)
 
     try {
-      const response = await getDashboardData(fileId)
+      const response = await getDashboardData(fileId, fileToken)
 
       if (isMounted) {
   setDashboardData(response)
@@ -303,85 +387,6 @@ setAllOrders(
     isMounted = false
   }
 }, [])
-
-  // Backend Ready Empty Data States
-  const [kpis, setKpis] = useState<{
-    totalSales: { value: string; change: string; up: boolean } | null
-    orders: { value: string; change: string; up: boolean } | null
-    customers: { value: string; change: string; up: boolean } | null
-    avgOrderValue: { value: string; change: string; up: boolean } | null
-    conversionRate: { value: string; change: string; up: boolean } | null
-  }>({
-    totalSales: null,
-    orders: null,
-    customers: null,
-    avgOrderValue: null,
-    conversionRate: null,
-  })
-
-  const [salesOverviewData, setSalesOverviewData] = useState<
-    Array<{ label: string; value: number }>
-  >([])
-  const [salesByChannel, setSalesByChannel] = useState<Array<{ channel: string; amount: string; pct: number; color: string }>>([])
-  const [salesByRegion, setSalesByRegion] = useState<
-  Array<{ region: string; amount: string; growth: string; up: boolean }>
-  >([])
-  const [topProducts, setTopProducts] = useState<Array<{
-  id: string
-  name: string
-  code: string
-  product_line: string
-  sales: number
-  quantity: number
-  }>>([])
-
-  const [allProducts, setAllProducts] = useState<Array<{
-  id: string
-  name: string
-  code: string
-  product_line: string
-  sales: number
-  quantity: number
-  }>>([])
-
-  const [recentOrders, setRecentOrders] = useState<Array<{
-  id: string;
-  customer: string;
-  date: string;
-  amount: string;
-  status: string;
-  }>>([])
-
-  const [allOrders, setAllOrders] = useState<Array<{
-  id: string;
-  customer: string;
-  date: string;
-  amount: string;
-  status: string;
-  }>>([]);
-
-  const [orderSort, setOrderSort] = useState<'date' | 'amount'>('date');
-  const [orderSearch, setOrderSearch] = useState('');
-  const [customerSearch, setCustomerSearch] = useState('');
-  const [profileForm, setProfileForm] = useState({
-    firstName: '',
-    lastName: '',
-    gender: '',
-    country: '',
-  })
-  const [isEditingProfile, setIsEditingProfile] = useState(false)
-  const [profileNotice, setProfileNotice] = useState('')
-
-  useEffect(() => {
-    if (!user) return
-
-    setProfileForm({
-      firstName: user.firstName ?? '',
-      lastName: user.lastName ?? '',
-      gender: user.gender ?? '',
-      country: user.country ?? '',
-    })
-  }, [user])
   const [productSort, setProductSort] = useState<'sales' | 'quantity'>('sales');
   const sortedProducts = [...allProducts].sort((a, b) => {
   if (productSort === 'quantity') {
@@ -1041,17 +1046,46 @@ setAllOrders(
     </div>
   )
 
-  const handleSaveProfile = () => {
+  const handleSaveProfile = async () => {
     if (!user) return
 
-    setAuthenticatedUser({
-      ...user,
+    const nextProfile = {
       firstName: profileForm.firstName.trim() || user.firstName,
       lastName: profileForm.lastName.trim() || user.lastName,
       gender: profileForm.gender.trim() || user.gender,
       country: profileForm.country.trim() || user.country,
-    })
+    }
 
+    // Persist to the backend when the user has a session.
+    if (getAccessToken()) {
+      try {
+        const saved = await updateProfile({
+          first_name: nextProfile.firstName,
+          last_name: nextProfile.lastName,
+          gender: nextProfile.gender,
+          country: nextProfile.country,
+        })
+
+        setAuthenticatedUser({
+          ...user,
+          firstName: saved.first_name || nextProfile.firstName,
+          lastName: saved.last_name || nextProfile.lastName,
+          gender: saved.gender || nextProfile.gender,
+          country: saved.country || nextProfile.country,
+        })
+        setIsEditingProfile(false)
+        setProfileNotice('Profile saved successfully.')
+      } catch (error) {
+        setProfileNotice(
+          error instanceof ApiError && error.status === 401
+            ? 'Your session expired. Please sign in again.'
+            : 'Could not save your profile to the server. Please try again.'
+        )
+      }
+      return
+    }
+
+    setAuthenticatedUser({ ...user, ...nextProfile })
     setIsEditingProfile(false)
     setProfileNotice('Profile saved successfully.')
   }
@@ -1642,21 +1676,21 @@ setAllOrders(
               onClick={() => handleAiSearch('Show monthly sales performance')}
               className="px-2.5 py-1 rounded-xl bg-[#fdf7d3] dark:bg-[#1a2738] text-[#071a3d] dark:text-[#ddd3d2] hover:bg-[#ffee8c] dark:hover:bg-[#c78c06] dark:hover:text-black transition"
             >
-              "Show monthly sales performance"
+              &quot;Show monthly sales performance&quot;
             </button>
             <button
               type="button"
               onClick={() => handleAiSearch('Compare revenue by region')}
               className="px-2.5 py-1 rounded-xl bg-[#fdf7d3] dark:bg-[#1a2738] text-[#071a3d] dark:text-[#ddd3d2] hover:bg-[#ffee8c] dark:hover:bg-[#c78c06] dark:hover:text-black transition"
             >
-              "Compare revenue by region"
+              &quot;Compare revenue by region&quot;
             </button>
             <button
               type="button"
               onClick={() => handleAiSearch('Analyze churn rate trends')}
               className="px-2.5 py-1 rounded-xl bg-[#fdf7d3] dark:bg-[#1a2738] text-[#071a3d] dark:text-[#ddd3d2] hover:bg-[#ffee8c] dark:hover:bg-[#c78c06] dark:hover:text-black transition"
             >
-              "Analyze churn rate trends"
+              &quot;Analyze churn rate trends&quot;
             </button>
           </div>
         </div>

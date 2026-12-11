@@ -49,6 +49,8 @@ export function AuthForm({
   const [activeMode, setActiveMode] = useState<'login' | 'signup' | 'forgot-password'>(mode)
 
   useEffect(() => {
+    // Follow the modal's selected tab.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setActiveMode(mode)
   }, [mode])
 
@@ -1158,7 +1160,7 @@ export function AuthForm({
                 <div className="text-center text-xs text-[#071a3d]/70 dark:text-[#ddd3d2]/70">
                   {resendCooldown > 0 ? (
                     <span>
-                      Didn't receive the OTP? Resend in{' '}
+                      Didn&apos;t receive the OTP? Resend in{' '}
                       <strong className="font-bold text-[#071a3d] dark:text-[#ffee8c]">
                         {resendCooldown}s
                       </strong>
@@ -1426,7 +1428,7 @@ export function AuthForm({
           </>
         ) : (
           <>
-            Don't have an account yet?{' '}
+            Don&apos;t have an account yet?{' '}
             <button
               type="button"
               onClick={() => switchMode('signup')}

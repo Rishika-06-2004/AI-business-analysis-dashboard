@@ -1,14 +1,18 @@
 from app.utils.email import send_password_reset_otp_email
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
+from uuid import UUID
+from app.dependencies import require_user_id
 from app.schemas.auth import (
     SignupRequest,
     LoginRequest,
+    ProfileUpdateRequest,
     ForgotPasswordRequest,
     VerifyResetOTPRequest,
     ResetPasswordRequest,
 )
 from app.connection import get_connection
 from app.utils.security import hash_password, verify_password, generate_otp
+from app.utils.tokens import SESSION_TOKEN, create_token
 from datetime import datetime, timedelta, timezone
 
 router = APIRouter()
@@ -117,7 +121,9 @@ def signup(data: SignupRequest):
                 str(organization_id)
                 if organization_id
                 else None
-            )
+            ),
+            "access_token": create_token(str(user_id), SESSION_TOKEN),
+            "token_type": "bearer",
         }
 
     except HTTPException:
@@ -223,6 +229,8 @@ def login(data: LoginRequest):
             "org_state": org_state,
             "org_city": org_city,
             "org_zip_code": org_zip_code,
+            "access_token": create_token(str(user_id), SESSION_TOKEN),
+            "token_type": "bearer",
         }
 
     except HTTPException:
@@ -255,6 +263,72 @@ def ensure_password_reset_table(cursor):
         CREATE INDEX IF NOT EXISTS idx_password_reset_otps_user ON password_reset_otps(user_id);
         """
     )
+
+
+@router.put("/profile")
+def update_profile(
+    data: ProfileUpdateRequest,
+    user_id: str = Depends(require_user_id),
+):
+    connection = get_connection()
+
+    try:
+        with connection.cursor() as cursor:
+            cursor.execute(
+                """
+                UPDATE users
+                SET
+                    first_name = COALESCE(NULLIF(%s, ''), first_name),
+                    last_name = COALESCE(NULLIF(%s, ''), last_name),
+                    gender = COALESCE(NULLIF(%s, ''), gender),
+                    country = COALESCE(NULLIF(%s, ''), country),
+                    updated_at = NOW()
+                WHERE id = %s
+                RETURNING id, first_name, last_name, gender, country, email
+                """,
+                (
+                    (data.first_name or "").strip(),
+                    (data.last_name or "").strip(),
+                    (data.gender or "").strip(),
+                    (data.country or "").strip(),
+                    UUID(user_id),
+                ),
+            )
+
+            updated = cursor.fetchone()
+
+            if not updated:
+                raise HTTPException(status_code=404, detail="User account not found.")
+
+            updated_id, first_name, last_name, gender, country, email = updated
+
+            cursor.execute(
+                "UPDATE users SET full_name = %s WHERE id = %s",
+                (f"{first_name or ''} {last_name or ''}".strip(), updated_id),
+            )
+
+        connection.commit()
+
+        return {
+            "message": "Profile updated successfully.",
+            "user_id": str(updated_id),
+            "first_name": first_name,
+            "last_name": last_name,
+            "gender": gender,
+            "country": country,
+            "email": email,
+        }
+
+    except HTTPException:
+        connection.rollback()
+        raise
+
+    except Exception as error:
+        connection.rollback()
+        raise HTTPException(status_code=500, detail=str(error))
+
+    finally:
+        connection.close()
 
 
 @router.post("/forgot-password")

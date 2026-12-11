@@ -14,12 +14,12 @@ const ThemeContext = createContext<ThemeContextType | undefined>(undefined)
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [theme, setThemeState] = useState<Theme>('light')
-  const [mounted, setMounted] = useState(false)
 
   useEffect(() => {
-    setMounted(true)
     const storedTheme = localStorage.getItem('insightflow-theme') as Theme | null
     if (storedTheme === 'dark' || storedTheme === 'light') {
+      // Restore the persisted theme after mount to avoid a hydration mismatch.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setThemeState(storedTheme)
       if (storedTheme === 'dark') {
         document.documentElement.classList.add('dark')
@@ -28,6 +28,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       }
     } else {
       // Default to light theme as requested
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setThemeState('light')
       document.documentElement.classList.remove('dark')
     }

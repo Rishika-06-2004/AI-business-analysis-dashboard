@@ -179,15 +179,22 @@ export function ConnectionSection() {
         body: formData,
       })
 
-      // Keep the file ID for the dashboard even if the inline preview fails.
+      // Keep the file ID and access token for the dashboard even if the
+      // inline preview fails.
+      const fileToken = uploaded.file_token ?? null
       try {
         sessionStorage.setItem('dashboard_file_id', uploaded.file_id)
+        if (fileToken) {
+          sessionStorage.setItem('dashboard_file_token', fileToken)
+        } else {
+          sessionStorage.removeItem('dashboard_file_token')
+        }
       } catch {
         // sessionStorage can be unavailable; the inline preview still works.
       }
 
       // 2. Analyze the uploaded file into KPIs, trend and summary data.
-      const response = await getDashboardData(uploaded.file_id)
+      const response = await getDashboardData(uploaded.file_id, fileToken)
 
       setReport({
         fileId: uploaded.file_id,

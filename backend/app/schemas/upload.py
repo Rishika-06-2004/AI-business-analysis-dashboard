@@ -10,3 +10,4 @@ class UploadResponse(BaseModel):
     file_type: Literal["pdf", "csv", "xlsx", "xls"]
     status: Literal["uploaded"]
     size_bytes: int
+    file_token: str

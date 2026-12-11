@@ -23,6 +23,7 @@ export function ChatWindow() {
     const [input, setInput] = useState(() => searchParams.get("q") ?? "");
     const [attachedFile, setAttachedFile] = useState<File | null>(null);
     const [fileId, setFileId] = useState<string | null>(null);
+    const [fileToken, setFileToken] = useState<string | null>(null);
     const [isUploading, setIsUploading] = useState(false);
     const [isSending, setIsSending] = useState(false);
     const [error, setError] = useState<string | null>(() => {
@@ -44,6 +45,7 @@ export function ChatWindow() {
 
         setAttachedFile(file);
         setFileId(null);
+        setFileToken(null);
         setError(null);
         setIsUploading(true);
 
@@ -54,8 +56,14 @@ export function ChatWindow() {
                 user.organizationId ?? null
             );
             setFileId(result.file_id);
+            setFileToken(result.file_token ?? null);
             sessionStorage.setItem("dashboard_file_id", result.file_id);
             sessionStorage.setItem("dashboard_filename", result.filename);
+            if (result.file_token) {
+                sessionStorage.setItem("dashboard_file_token", result.file_token);
+            } else {
+                sessionStorage.removeItem("dashboard_file_token");
+            }
         } catch (uploadError) {
             setAttachedFile(null);
             setError(
@@ -88,7 +96,7 @@ export function ChatWindow() {
         setIsSending(true);
 
         try {
-            const result = await askFileQuestion(fileId, text);
+            const result = await askFileQuestion(fileId, text, fileToken);
             const assistantMessage: Message = {
                 id: crypto.randomUUID(),
                 role: "assistant",
@@ -208,7 +216,9 @@ export function ChatWindow() {
                             onClick={() => {
                                 setAttachedFile(null);
                                 setFileId(null);
+                                setFileToken(null);
                                 setError(null);
+                                sessionStorage.removeItem("dashboard_file_token");
                                 if (fileInputRef.current) fileInputRef.current.value = "";
                             }}
                             disabled={isUploading || isSending}

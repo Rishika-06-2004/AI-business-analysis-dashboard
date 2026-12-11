@@ -1,4 +1,7 @@
+import asyncio
 import os
+from contextlib import asynccontextmanager
+
 from dotenv import load_dotenv
 
 from fastapi import FastAPI
@@ -7,11 +10,32 @@ from app.routes.auth import router as auth_router
 from app.routes.chat import router as chat_router
 from app.routes.uploads import router as uploads_router
 from app.routes.dashboard import router as dashboard_router
+from app.services.file_storage import cleanup_expired_uploads
 
 
 load_dotenv()
 
-app = FastAPI()
+CLEANUP_INTERVAL_SECONDS = 24 * 60 * 60
+
+
+async def _periodic_upload_cleanup() -> None:
+    while True:
+        await asyncio.sleep(CLEANUP_INTERVAL_SECONDS)
+        await asyncio.to_thread(cleanup_expired_uploads)
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # Remove uploads older than UPLOAD_RETENTION_DAYS, then keep doing it daily.
+    await asyncio.to_thread(cleanup_expired_uploads)
+    cleanup_task = asyncio.create_task(_periodic_upload_cleanup())
+    try:
+        yield
+    finally:
+        cleanup_task.cancel()
+
+
+app = FastAPI(lifespan=lifespan)
 
 @app.get("/health")
 def health_check():

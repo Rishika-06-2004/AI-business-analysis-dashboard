@@ -1,6 +1,7 @@
 import json
 import os
 import re
+import time
 import uuid
 import zipfile
 from pathlib import Path, PurePosixPath
@@ -94,7 +95,11 @@ def _validate_file_content(path: Path, extension: str) -> None:
             raise InvalidFileContentError
 
 
-def store_uploaded_file(file_stream: BinaryIO, original_filename: str) -> dict:
+def store_uploaded_file(
+    file_stream: BinaryIO,
+    original_filename: str,
+    uploaded_by: str | None = None,
+) -> dict:
     filename = _safe_filename(original_filename)
     extension = Path(filename).suffix.lower()
     if not filename or extension not in ALLOWED_EXTENSIONS:
@@ -140,6 +145,9 @@ def store_uploaded_file(file_stream: BinaryIO, original_filename: str) -> dict:
             "storage_key": storage_key,
         }
 
+        if uploaded_by:
+            metadata["uploaded_by"] = str(uploaded_by)
+
         with temporary_manifest_path.open("x", encoding="utf-8") as manifest_file:
             json.dump(metadata, manifest_file)
 
@@ -152,6 +160,50 @@ def store_uploaded_file(file_stream: BinaryIO, original_filename: str) -> dict:
         stored_path.unlink(missing_ok=True)
         manifest_path.unlink(missing_ok=True)
         raise
+
+
+DEFAULT_RETENTION_DAYS = 30
+
+
+def get_retention_days() -> int:
+    configured = os.getenv("UPLOAD_RETENTION_DAYS")
+    if not configured:
+        return DEFAULT_RETENTION_DAYS
+
+    try:
+        return max(int(configured), 0)
+    except ValueError:
+        return DEFAULT_RETENTION_DAYS
+
+
+def cleanup_expired_uploads(retention_days: int | None = None) -> int:
+    """Delete stored uploads older than the retention window.
+
+    Returns the number of files removed. Set UPLOAD_RETENTION_DAYS=0 to
+    disable automatic cleanup.
+    """
+
+    days = get_retention_days() if retention_days is None else retention_days
+    if days <= 0:
+        return 0
+
+    upload_dir = get_upload_dir()
+    if not upload_dir.is_dir():
+        return 0
+
+    cutoff = time.time() - days * 24 * 60 * 60
+    removed = 0
+
+    for path in upload_dir.iterdir():
+        try:
+            if not path.is_file() or path.stat().st_mtime >= cutoff:
+                continue
+            path.unlink()
+            removed += 1
+        except OSError:
+            continue
+
+    return removed
 
 
 def get_uploaded_file(file_id: uuid.UUID) -> dict | None:

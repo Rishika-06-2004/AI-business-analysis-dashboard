@@ -1,6 +1,8 @@
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, Header, HTTPException
 
+from app.dependencies import get_optional_user_id
 from app.schemas.chat import ChatRequest, ChatResponse
+from app.services.file_access import ensure_file_access
 from app.services.file_reader import (
     InvalidFileIdError,
     UnreadableUploadedFileError,
@@ -20,7 +22,13 @@ router = APIRouter()
 
 
 @router.post("/chat", response_model=ChatResponse)
-def chat(request: ChatRequest) -> ChatResponse:
+def chat(
+    request: ChatRequest,
+    user_id: str | None = Depends(get_optional_user_id),
+    file_token: str | None = Header(default=None, alias="X-File-Token"),
+) -> ChatResponse:
+    ensure_file_access(request.file_id, file_token, user_id)
+
     try:
         uploaded_file = read_uploaded_file(request.file_id)
     except InvalidFileIdError:

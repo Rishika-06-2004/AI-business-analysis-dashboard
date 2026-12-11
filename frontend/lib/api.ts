@@ -4,6 +4,27 @@ if (!API_URL) {
   throw new Error("NEXT_PUBLIC_API_URL is not configured");
 }
 
+export const ACCESS_TOKEN_KEY = "insightflow_access_token";
+
+export function getAccessToken(): string | null {
+  if (typeof window === "undefined") return null;
+  try {
+    return localStorage.getItem(ACCESS_TOKEN_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function setAccessToken(token: string | null) {
+  if (typeof window === "undefined") return;
+  try {
+    if (token) localStorage.setItem(ACCESS_TOKEN_KEY, token);
+    else localStorage.removeItem(ACCESS_TOKEN_KEY);
+  } catch {
+    // Ignore storage errors; the app still works for this session.
+  }
+}
+
 export class ApiError extends Error {
   constructor(message: string, public readonly status: number) {
     super(message);
@@ -17,6 +38,7 @@ export interface FileUploadResponse {
   file_type: "pdf" | "csv" | "xlsx" | "xls";
   status: "uploaded";
   size_bytes: number;
+  file_token?: string;
 }
 
 export interface ChatResponse {
@@ -34,6 +56,11 @@ export async function apiFetch<T = unknown>(
 
     if (!isFormData && !headers.has("Content-Type")) {
       headers.set("Content-Type", "application/json");
+    }
+
+    const accessToken = getAccessToken();
+    if (accessToken && !headers.has("Authorization")) {
+      headers.set("Authorization", `Bearer ${accessToken}`);
     }
 
     const response = await fetch(`${API_URL}${endpoint}`, {
@@ -79,11 +106,35 @@ export async function uploadChatFile(
 
 export async function askFileQuestion(
     fileId: string,
-    question: string
+    question: string,
+    fileToken?: string | null
 ): Promise<ChatResponse> {
     return apiFetch<ChatResponse>("/chat", {
         method: "POST",
+        headers: fileToken ? { "X-File-Token": fileToken } : undefined,
         body: JSON.stringify({ file_id: fileId, question }),
+    });
+}
+
+export interface ProfileUpdateResponse {
+    message: string;
+    user_id: string;
+    first_name: string;
+    last_name: string;
+    gender: string;
+    country: string;
+    email: string;
+}
+
+export async function updateProfile(data: {
+    first_name?: string;
+    last_name?: string;
+    gender?: string;
+    country?: string;
+}): Promise<ProfileUpdateResponse> {
+    return apiFetch<ProfileUpdateResponse>("/auth/profile", {
+        method: "PUT",
+        body: JSON.stringify(data),
     });
 }
 
@@ -151,9 +202,13 @@ export interface DashboardApiResponse {
 }
 
 export async function getDashboardData(
-    fileId: string
+    fileId: string,
+    fileToken?: string | null
 ): Promise<DashboardApiResponse> {
     return apiFetch<DashboardApiResponse>(
-        `/dashboard/${encodeURIComponent(fileId)}`
+        `/dashboard/${encodeURIComponent(fileId)}`,
+        {
+            headers: fileToken ? { "X-File-Token": fileToken } : undefined,
+        }
     );
 }
