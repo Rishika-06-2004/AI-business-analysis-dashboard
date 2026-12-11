@@ -13,7 +13,6 @@ export interface UserProfile {
   country?: string
   inOrganization?: 'yes' | 'no'
   organizationName?: string
-  avatarUrl?: string
   industry?: string
   orgAddress?: string
   orgCountry?: string
@@ -55,31 +54,6 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType | undefined>(undefined)
 
 const STORAGE_KEY = 'insightflow_auth_user'
-const AVATAR_STORAGE_KEY = 'insightflow_profile_photos'
-
-const readStoredAvatars = (): Record<string, string> => {
-  try {
-    return JSON.parse(localStorage.getItem(AVATAR_STORAGE_KEY) ?? '{}')
-  } catch {
-    return {}
-  }
-}
-
-const getStoredAvatar = (email?: string) => {
-  if (!email) return undefined
-  return readStoredAvatars()[email.trim().toLowerCase()]
-}
-
-const persistAvatar = (email: string, avatarUrl?: string) => {
-  if (!avatarUrl) return
-  try {
-    const avatars = readStoredAvatars()
-    avatars[email.trim().toLowerCase()] = avatarUrl
-    localStorage.setItem(AVATAR_STORAGE_KEY, JSON.stringify(avatars))
-  } catch {
-    // ignore storage errors
-  }
-}
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<UserProfile | null>(null)
@@ -99,9 +73,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         if (parsed.firstName && parsed.firstName.toLowerCase() === 'rishikabhowmick') {
           parsed.firstName = 'Rishika'
           parsed.lastName = 'Bhowmick'
-        }
-        if (!parsed.avatarUrl) {
-          parsed.avatarUrl = getStoredAvatar(parsed.email)
         }
         setUser(parsed)
       }
@@ -157,7 +128,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         orgState: data.org_state,
         orgCity: data.org_city,
         orgZipCode: data.org_zip_code,
-        avatarUrl: getStoredAvatar(data.email),
       }
 
       setUser(userProfile)
@@ -279,7 +249,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(user))
-    persistAvatar(user.email, user.avatarUrl)
   } catch {
     // ignore storage errors
   }
