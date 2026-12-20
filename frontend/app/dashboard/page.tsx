@@ -1571,10 +1571,10 @@ setAllOrders(
       {/* ========================================== */}
       {/* MAIN DASHBOARD CONTENT AREA & SUB VIEWS    */}
       {/* ========================================== */}
-      <main className="flex-1 w-full min-w-0 p-4 pt-20 sm:p-6 sm:pt-20 md:p-8 md:pt-8 space-y-6 max-w-[1600px] mx-auto md:overflow-y-auto">
+      <main className="flex-1 w-full min-w-0 p-4 pt-20 sm:p-6 sm:pt-20 md:p-8 md:pt-0 space-y-6 max-w-[1600px] mx-auto md:overflow-y-auto">
         
         {/* Top Header Controls Bar */}
-        <header className="sticky top-16 md:top-0 z-30 -mx-4 sm:-mx-6 md:-mx-8 px-4 sm:px-6 md:px-8 py-3 flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-[#071a3d]/10 dark:border-[#c78c06]/20 bg-[#fdf7d3]/95 dark:bg-black/95 backdrop-blur-md">
+        <header className="sticky top-16 md:top-0 z-30 -mx-4 sm:-mx-6 md:-mx-8 px-4 sm:px-6 md:px-8 py-3 md:pt-8 flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-[#071a3d]/10 dark:border-[#c78c06]/20 bg-[#fdf7d3]/95 dark:bg-black/95 backdrop-blur-md">
           <div>
             <h1 className="text-2xl sm:text-3xl font-extrabold text-[#071a3d] dark:text-white tracking-tight">
               {currentNav === 'Dashboard' ? analysis?.title ?? 'Dashboard' : currentNav}
