@@ -1,7 +1,6 @@
 import { AboutSection } from '@/components/about-section'
 import { AboutUsSection } from '@/components/about-us-section'
 import { ConnectionSection } from '@/components/connection-section'
-import { DashboardSection } from '@/components/dashboard-section'
 import { Hero } from '@/components/hero'
 import { PricingSection } from '@/components/pricing-section'
 import { SiteFooter } from '@/components/site-footer'
@@ -15,7 +14,6 @@ export default function Page() {
         <Hero />
         <AboutSection />
         <ConnectionSection />
-        <DashboardSection />
         <PricingSection />
         <AboutUsSection />
       </main>
