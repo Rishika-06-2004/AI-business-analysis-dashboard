@@ -26,6 +26,7 @@ dependencies = [
     "sqlalchemy>=2.0.52",
     "submit50>=3.2.1",
     "uvicorn>=0.52.4",
+    "supabase>=2.34.3",
 ]
 
 [project.scripts]

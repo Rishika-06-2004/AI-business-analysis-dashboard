@@ -1,8 +1,12 @@
+
 from uuid import UUID
 
 from fastapi import HTTPException, status
 
-from app.services.file_storage import get_uploaded_file
+from app.services.file_storage import (
+    StorageServiceError,
+    get_uploaded_file,
+)
 from app.utils.tokens import FILE_TOKEN, InvalidTokenError, decode_token
 
 
@@ -11,30 +15,37 @@ def ensure_file_access(
     file_token: str | None,
     user_id: str | None,
 ) -> None:
-    """Allow access through the signed file token or through file ownership.
-
-    Invalid or missing file ids are left to the file reader, which returns the
-    appropriate 400/404 responses.
-    """
-
     try:
         parsed_file_id = UUID(str(file_id))
     except (AttributeError, TypeError, ValueError):
         return
 
-    stored_file = get_uploaded_file(parsed_file_id)
+    try:
+        stored_file = get_uploaded_file(parsed_file_id)
+    except StorageServiceError:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Unable to check file access.",
+        ) from None
+
     if stored_file is None:
         return
 
     if file_token:
         try:
-            payload = decode_token(file_token, expected_kind=FILE_TOKEN)
+            payload = decode_token(
+                file_token,
+                expected_kind=FILE_TOKEN,
+            )
+
             if payload.get("sub") == str(parsed_file_id):
                 return
+
         except InvalidTokenError:
             pass
 
     owner = stored_file.get("uploaded_by")
+
     if user_id and owner and str(owner) == str(user_id):
         return
 

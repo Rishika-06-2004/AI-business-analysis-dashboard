@@ -1,9 +1,16 @@
 
 import logging
-
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
+from fastapi import (
+    APIRouter,
+    Depends,
+    File,
+    Form,
+    HTTPException,
+    UploadFile,
+    status,
+)
 
 from app.connection import get_connection
 from app.dependencies import get_optional_user_id
@@ -11,22 +18,31 @@ from app.schemas.upload import UploadResponse
 from app.services.file_storage import (
     FileTooLargeError,
     InvalidFileContentError,
+    StorageServiceError,
     UploadConfigurationError,
     UnsupportedFileTypeError,
+    delete_storage_object,
     store_uploaded_file,
 )
 from app.utils.tokens import FILE_TOKEN, create_token
+
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
 
 
-@router.post("/upload", response_model=UploadResponse, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/upload",
+    response_model=UploadResponse,
+    status_code=status.HTTP_201_CREATED,
+)
 def upload_file(
     file: UploadFile = File(...),
     organization_id: UUID | None = Form(None),
     user_id: str | None = Depends(get_optional_user_id),
 ):
+    metadata = None
+
     try:
         metadata = store_uploaded_file(
             file.file,
@@ -34,9 +50,6 @@ def upload_file(
             uploaded_by=user_id,
         )
 
-        # Persisting metadata is best-effort: the file is already stored and the
-        # dashboard reads it back from local storage, so a database outage must
-        # not block upload/analysis.
         try:
             with get_connection() as conn:
                 with conn.cursor() as cur:
@@ -53,62 +66,94 @@ def upload_file(
                             mime_type,
                             status
                         )
-                        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
+                        VALUES (
+                            %s, %s, %s, %s, %s,
+                            %s, %s, %s, %s
+                        )
                         """,
                         (
                             metadata["file_id"],
                             organization_id,
                             UUID(user_id) if user_id else None,
-                            file.filename or "",
+                            metadata["filename"],
                             metadata["storage_key"],
                             metadata["file_type"],
                             metadata["size_bytes"],
-                            file.content_type,
+                            metadata["mime_type"],
                             metadata["status"],
                         ),
                     )
-        except Exception:
-            logger.exception("Failed to record uploaded file metadata in the database")
+
+        except Exception as database_error:
+            logger.exception(
+                "Failed to save uploaded file metadata."
+            )
+
+            try:
+                delete_storage_object(metadata["storage_key"])
+            except Exception:
+                logger.exception(
+                    "Could not clean up the uploaded Storage object."
+                )
+
+            raise HTTPException(
+                status_code=503,
+                detail=(
+                    "The file was uploaded, but its metadata "
+                    "could not be saved. Please try again."
+                ),
+            ) from database_error
 
         return UploadResponse(
-            file_token=create_token(metadata["file_id"], FILE_TOKEN),
+            file_token=create_token(
+                metadata["file_id"],
+                FILE_TOKEN,
+            ),
             **{
                 key: value
                 for key, value in metadata.items()
-                if key != "uploaded_by"
+                if key not in ("uploaded_by", "mime_type")
             },
         )
 
     except UnsupportedFileTypeError:
         raise HTTPException(
-            status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
-            detail="Unsupported file type. Upload a PDF, CSV, XLSX, or XLS file.",
+            status_code=415,
+            detail=(
+                "Unsupported file type. Upload a PDF, CSV, "
+                "XLSX, or XLS file."
+            ),
         ) from None
 
     except InvalidFileContentError:
         raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="The uploaded file is empty or its contents do not match the file type.",
+            status_code=400,
+            detail=(
+                "The uploaded file is empty or its contents "
+                "do not match the file type."
+            ),
         ) from None
 
     except FileTooLargeError:
         raise HTTPException(
-            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            status_code=413,
             detail="The uploaded file exceeds the configured size limit.",
         ) from None
 
     except UploadConfigurationError:
-        logger.exception("Upload size configuration is invalid")
+        logger.exception("File upload configuration error.")
+
         raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            status_code=500,
             detail="File upload is not configured correctly.",
         ) from None
 
-    except OSError:
-        logger.exception("Failed to store uploaded file")
+    except StorageServiceError:
+        logger.exception("Supabase Storage operation failed.")
+
         raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="Unable to save uploaded file.",
+            status_code=502,
+            detail="Unable to store or access the uploaded file.",
         ) from None
 
     finally:

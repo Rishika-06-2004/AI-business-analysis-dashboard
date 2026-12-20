@@ -1,17 +1,21 @@
-import json
+
+import io
 import os
 import re
-import time
 import uuid
 import zipfile
 from pathlib import Path, PurePosixPath
 from typing import BinaryIO
 
+from supabase import create_client
+
+from app.connection import get_connection
+
 
 DEFAULT_MAX_UPLOAD_SIZE_BYTES = 25 * 1024 * 1024
 CHUNK_SIZE_BYTES = 1024 * 1024
 ALLOWED_EXTENSIONS = {".pdf", ".csv", ".xlsx", ".xls"}
-DEFAULT_UPLOAD_DIR = Path(__file__).resolve().parents[2] / "uploads"
+DEFAULT_RETENTION_DAYS = 30
 
 
 class UploadError(Exception):
@@ -34,15 +38,13 @@ class UploadConfigurationError(UploadError):
     pass
 
 
-def get_upload_dir() -> Path:
-    configured_dir = os.getenv("UPLOAD_DIR")
-    if configured_dir:
-        return Path(configured_dir).expanduser().resolve()
-    return DEFAULT_UPLOAD_DIR
+class StorageServiceError(UploadError):
+    pass
 
 
 def get_max_upload_size_bytes() -> int:
     configured_size = os.getenv("MAX_UPLOAD_SIZE_BYTES")
+
     if not configured_size:
         return DEFAULT_MAX_UPLOAD_SIZE_BYTES
 
@@ -57,15 +59,53 @@ def get_max_upload_size_bytes() -> int:
     return max_size
 
 
+def get_retention_days() -> int:
+    configured = os.getenv("UPLOAD_RETENTION_DAYS")
+
+    if not configured:
+        return DEFAULT_RETENTION_DAYS
+
+    try:
+        return max(int(configured), 0)
+    except ValueError:
+        return DEFAULT_RETENTION_DAYS
+
+
 def _safe_filename(filename: str) -> str:
     filename = filename.replace("\\", "/")
     basename = PurePosixPath(filename).name
-    return "".join(character for character in basename if character.isprintable()).strip()
+
+    return "".join(
+        character for character in basename
+        if character.isprintable()
+    ).strip()
 
 
-def _validate_file_content(path: Path, extension: str) -> None:
-    with path.open("rb") as uploaded_file:
-        header = uploaded_file.read(8)
+def _get_supabase():
+    url = os.getenv("SUPABASE_URL")
+    key = os.getenv("SUPABASE_SERVICE_ROLE_KEY")
+
+    if not url or not key:
+        raise UploadConfigurationError(
+            "Supabase Storage environment variables are missing."
+        )
+
+    return create_client(url, key)
+
+
+def _get_bucket() -> str:
+    bucket = os.getenv("SUPABASE_STORAGE_BUCKET")
+
+    if not bucket:
+        raise UploadConfigurationError(
+            "SUPABASE_STORAGE_BUCKET is not configured."
+        )
+
+    return bucket
+
+
+def _validate_file_content(data: bytes, extension: str) -> None:
+    header = data[:8]
 
     if extension == ".pdf":
         if not header.startswith(b"%PDF-"):
@@ -74,13 +114,17 @@ def _validate_file_content(path: Path, extension: str) -> None:
 
     if extension == ".xlsx":
         try:
-            with zipfile.ZipFile(path) as archive:
+            with zipfile.ZipFile(io.BytesIO(data)) as archive:
                 entries = set(archive.namelist())
         except (OSError, zipfile.BadZipFile):
             raise InvalidFileContentError from None
 
-        if "[Content_Types].xml" not in entries or "xl/workbook.xml" not in entries:
+        if (
+            "[Content_Types].xml" not in entries
+            or "xl/workbook.xml" not in entries
+        ):
             raise InvalidFileContentError
+
         return
 
     if extension == ".xls":
@@ -89,8 +133,12 @@ def _validate_file_content(path: Path, extension: str) -> None:
         return
 
     if extension == ".csv":
-        if b"\x00" in header and not header.startswith((b"\xff\xfe", b"\xfe\xff")):
+        if (
+            b"\x00" in header
+            and not header.startswith((b"\xff\xfe", b"\xfe\xff"))
+        ):
             raise InvalidFileContentError
+
         if not re.search(rb"[A-Za-z0-9]", header):
             raise InvalidFileContentError
 
@@ -102,130 +150,216 @@ def store_uploaded_file(
 ) -> dict:
     filename = _safe_filename(original_filename)
     extension = Path(filename).suffix.lower()
+
     if not filename or extension not in ALLOWED_EXTENSIONS:
         raise UnsupportedFileTypeError
 
-    upload_dir = get_upload_dir()
-    upload_dir.mkdir(parents=True, exist_ok=True)
+    max_size = get_max_upload_size_bytes()
+    file_bytes = bytearray()
+    size_bytes = 0
+
+    file_stream.seek(0)
+
+    while True:
+        chunk = file_stream.read(CHUNK_SIZE_BYTES)
+
+        if not chunk:
+            break
+
+        size_bytes += len(chunk)
+
+        if size_bytes > max_size:
+            raise FileTooLargeError
+
+        file_bytes.extend(chunk)
+
+    if size_bytes == 0:
+        raise InvalidFileContentError
+
+    data = bytes(file_bytes)
+    _validate_file_content(data, extension)
 
     file_id = uuid.uuid4()
     file_id_text = str(file_id)
     storage_key = f"{file_id_text}{extension}"
-    temporary_path = upload_dir / f".{file_id_text}.upload"
-    stored_path = upload_dir / storage_key
-    temporary_manifest_path = upload_dir / f".{file_id_text}.json"
-    manifest_path = upload_dir / f"{file_id_text}.json"
-    size_bytes = 0
+
+    mime_type = {
+        ".pdf": "application/pdf",
+        ".csv": "text/csv",
+        ".xlsx": (
+            "application/vnd.openxmlformats-officedocument."
+            "spreadsheetml.sheet"
+        ),
+        ".xls": "application/vnd.ms-excel",
+    }[extension]
 
     try:
-        file_stream.seek(0)
-        with temporary_path.open("xb") as destination:
-            while True:
-                chunk = file_stream.read(CHUNK_SIZE_BYTES)
-                if not chunk:
-                    break
+        client = _get_supabase()
 
-                size_bytes += len(chunk)
-                if size_bytes > get_max_upload_size_bytes():
-                    raise FileTooLargeError
+        client.storage.from_(_get_bucket()).upload(
+            storage_key,
+            data,
+            file_options={
+                "content-type": mime_type,
+                "upsert": "false",
+            },
+        )
 
-                destination.write(chunk)
-
-        if size_bytes == 0:
-            raise InvalidFileContentError
-
-        _validate_file_content(temporary_path, extension)
-
-        metadata = {
-            "file_id": file_id_text,
-            "filename": filename,
-            "file_type": extension.lstrip("."),
-            "status": "uploaded",
-            "size_bytes": size_bytes,
-            "storage_key": storage_key,
-        }
-
-        if uploaded_by:
-            metadata["uploaded_by"] = str(uploaded_by)
-
-        with temporary_manifest_path.open("x", encoding="utf-8") as manifest_file:
-            json.dump(metadata, manifest_file)
-
-        os.replace(temporary_path, stored_path)
-        os.replace(temporary_manifest_path, manifest_path)
-        return metadata
-    except Exception:
-        temporary_path.unlink(missing_ok=True)
-        temporary_manifest_path.unlink(missing_ok=True)
-        stored_path.unlink(missing_ok=True)
-        manifest_path.unlink(missing_ok=True)
+    except UploadConfigurationError:
         raise
+    except Exception as error:
+        raise StorageServiceError(
+            "Unable to upload file to Supabase Storage."
+        ) from error
+
+    metadata = {
+        "file_id": file_id_text,
+        "filename": filename,
+        "file_type": extension.lstrip("."),
+        "status": "uploaded",
+        "size_bytes": size_bytes,
+        "storage_key": storage_key,
+        "mime_type": mime_type,
+    }
+
+    if uploaded_by:
+        metadata["uploaded_by"] = str(uploaded_by)
+
+    return metadata
 
 
-DEFAULT_RETENTION_DAYS = 30
-
-
-def get_retention_days() -> int:
-    configured = os.getenv("UPLOAD_RETENTION_DAYS")
-    if not configured:
-        return DEFAULT_RETENTION_DAYS
-
+def delete_storage_object(storage_key: str) -> None:
     try:
-        return max(int(configured), 0)
-    except ValueError:
-        return DEFAULT_RETENTION_DAYS
-
-
-def cleanup_expired_uploads(retention_days: int | None = None) -> int:
-    """Delete stored uploads older than the retention window.
-
-    Returns the number of files removed. Set UPLOAD_RETENTION_DAYS=0 to
-    disable automatic cleanup.
-    """
-
-    days = get_retention_days() if retention_days is None else retention_days
-    if days <= 0:
-        return 0
-
-    upload_dir = get_upload_dir()
-    if not upload_dir.is_dir():
-        return 0
-
-    cutoff = time.time() - days * 24 * 60 * 60
-    removed = 0
-
-    for path in upload_dir.iterdir():
-        try:
-            if not path.is_file() or path.stat().st_mtime >= cutoff:
-                continue
-            path.unlink()
-            removed += 1
-        except OSError:
-            continue
-
-    return removed
+        client = _get_supabase()
+        client.storage.from_(_get_bucket()).remove([storage_key])
+    except Exception:
+        # The caller should log cleanup failures.
+        raise StorageServiceError(
+            "Unable to remove the uploaded Storage object."
+        )
 
 
 def get_uploaded_file(file_id: uuid.UUID) -> dict | None:
-    upload_dir = get_upload_dir()
-    manifest_path = upload_dir / f"{file_id}.json"
+    try:
+        with get_connection() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    SELECT
+                        id,
+                        original_filename,
+                        storage_key,
+                        file_type,
+                        file_size_bytes,
+                        mime_type,
+                        status,
+                        uploaded_by,
+                        organization_id
+                    FROM data_files
+                    WHERE id = %s
+                      AND status <> 'deleted'
+                    """,
+                    (str(file_id),),
+                )
+
+                row = cur.fetchone()
+
+        if row is None:
+            return None
+
+        return {
+            "file_id": str(row[0]),
+            "filename": row[1],
+            "storage_key": row[2],
+            "file_type": row[3],
+            "size_bytes": row[4],
+            "mime_type": row[5],
+            "status": row[6],
+            "uploaded_by": str(row[7]) if row[7] else None,
+            "organization_id": str(row[8]) if row[8] else None,
+        }
+
+    except Exception as error:
+        raise StorageServiceError(
+            "Unable to retrieve uploaded file metadata."
+        ) from error
+
+
+def download_uploaded_file(storage_key: str) -> bytes:
+    if (
+        not isinstance(storage_key, str)
+        or not storage_key
+        or PurePosixPath(storage_key).name != storage_key
+    ):
+        raise StorageServiceError("Invalid storage key.")
 
     try:
-        with manifest_path.open("r", encoding="utf-8") as manifest_file:
-            metadata = json.load(manifest_file)
-    except FileNotFoundError:
-        return None
-    except (OSError, json.JSONDecodeError):
-        return None
+        client = _get_supabase()
 
-    storage_key = metadata.get("storage_key")
-    if not isinstance(storage_key, str) or Path(storage_key).name != storage_key:
-        return None
-    if not storage_key.startswith(f"{file_id}."):
-        return None
+        result = client.storage.from_(_get_bucket()).download(
+            storage_key
+        )
 
-    file_path = upload_dir / storage_key
-    if not file_path.is_file():
-        return None
+        if not result:
+            raise StorageServiceError("Stored file is empty.")
 
-    return {**metadata, "path": file_path}
+        return bytes(result)
+
+    except UploadConfigurationError:
+        raise
+    except StorageServiceError:
+        raise
+    except Exception as error:
+        raise StorageServiceError(
+            "Unable to download file from Supabase Storage."
+        ) from error
+
+
+def cleanup_expired_uploads(
+    retention_days: int | None = None,
+) -> int:
+    days = (
+        get_retention_days()
+        if retention_days is None
+        else retention_days
+    )
+
+    if days <= 0:
+        return 0
+
+    removed = 0
+
+    with get_connection() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                SELECT id, storage_key
+                FROM data_files
+                WHERE uploaded_at < NOW() - (%s * INTERVAL '1 day')
+                  AND status <> 'deleted'
+                """,
+                (days,),
+            )
+
+            expired_files = cur.fetchall()
+
+            for file_id, storage_key in expired_files:
+                try:
+                    delete_storage_object(storage_key)
+
+                    cur.execute(
+                        """
+                        UPDATE data_files
+                        SET status = 'deleted'
+                        WHERE id = %s
+                        """,
+                        (file_id,),
+                    )
+
+                    removed += 1
+
+                except Exception:
+                    # Leave the record active if its object could not be removed.
+                    continue
+
+    return removed
