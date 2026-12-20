@@ -106,13 +106,33 @@ export interface UploadTargetResponse {
 const STORAGE_RETRY_DELAYS_MS = [1500, 4000];
 const RETRYABLE_STORAGE_STATUSES = new Set([408, 429, 500, 502, 503, 504]);
 
+const MIME_BY_EXTENSION: Record<string, string> = {
+    pdf: "application/pdf",
+    csv: "text/csv",
+    xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    xls: "application/vnd.ms-excel",
+    txt: "text/plain",
+    md: "text/markdown",
+};
+
 async function putFileToStorage(uploadUrl: string, file: File): Promise<void> {
+    const extension = file.name.split(".").pop()?.toLowerCase() ?? "";
+    const contentType =
+        MIME_BY_EXTENSION[extension] || file.type || "application/octet-stream";
+
+    // Some mobile file pickers report an empty or generic MIME type, which
+    // Storage rejects. Wrap the file with the type inferred from its name.
+    const payload =
+        file.type === contentType
+            ? file
+            : new File([file], file.name, { type: contentType });
+
     let lastStatus: number | null = null;
 
     for (let attempt = 0; attempt <= STORAGE_RETRY_DELAYS_MS.length; attempt++) {
         const storageForm = new FormData();
         storageForm.append("cacheControl", "3600");
-        storageForm.append("file", file, file.name);
+        storageForm.append("file", payload, file.name);
 
         try {
             const response = await fetch(uploadUrl, {
