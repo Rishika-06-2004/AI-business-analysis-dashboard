@@ -103,6 +103,47 @@ export interface UploadTargetResponse {
     upload_url: string;
 }
 
+const STORAGE_RETRY_DELAYS_MS = [1500, 4000];
+const RETRYABLE_STORAGE_STATUSES = new Set([408, 429, 500, 502, 503, 504]);
+
+async function putFileToStorage(uploadUrl: string, file: File): Promise<void> {
+    let lastStatus: number | null = null;
+
+    for (let attempt = 0; attempt <= STORAGE_RETRY_DELAYS_MS.length; attempt++) {
+        const storageForm = new FormData();
+        storageForm.append("cacheControl", "3600");
+        storageForm.append("file", file, file.name);
+
+        try {
+            const response = await fetch(uploadUrl, {
+                method: "PUT",
+                body: storageForm,
+            });
+
+            if (response.ok) return;
+
+            lastStatus = response.status;
+
+            // A signed URL only accepts one upload, so a rejected request
+            // other than a transient one will not succeed on retry.
+            if (!RETRYABLE_STORAGE_STATUSES.has(response.status)) break;
+        } catch {
+            lastStatus = null;
+        }
+
+        const delay = STORAGE_RETRY_DELAYS_MS[attempt];
+        if (delay === undefined) break;
+        await new Promise((resolve) => setTimeout(resolve, delay));
+    }
+
+    throw new ApiError(
+        lastStatus
+            ? `The file could not be uploaded to storage (HTTP ${lastStatus}).`
+            : "The file could not be uploaded to storage. Check your connection and try again.",
+        lastStatus ?? 0
+    );
+}
+
 export async function uploadFileForAnalysis(
     file: File,
     organizationId: string | null
@@ -122,28 +163,10 @@ export async function uploadFileForAnalysis(
         body: JSON.stringify({ filename: file.name }),
     });
 
-    const storageForm = new FormData();
-    storageForm.append("cacheControl", "3600");
-    storageForm.append("file", file, file.name);
+    // 2. Upload the bytes to Storage, retrying transient failures.
+    await putFileToStorage(target.upload_url, file);
 
-    let storageResponse: Response;
-    try {
-        storageResponse = await fetch(target.upload_url, {
-            method: "PUT",
-            body: storageForm,
-        });
-    } catch {
-        throw new ApiError("The file could not be uploaded to storage.", 0);
-    }
-
-    if (!storageResponse.ok) {
-        throw new ApiError(
-            "The file could not be uploaded to storage.",
-            storageResponse.status
-        );
-    }
-
-    // 2. Let the backend verify the stored object and record its metadata.
+    // 3. Let the backend verify the stored object and record its metadata.
     return apiFetch<FileUploadResponse>("/files/upload-complete", {
         method: "POST",
         body: JSON.stringify({
