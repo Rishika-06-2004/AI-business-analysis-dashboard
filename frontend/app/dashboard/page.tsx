@@ -1571,7 +1571,7 @@ setAllOrders(
       {/* ========================================== */}
       {/* MAIN DASHBOARD CONTENT AREA & SUB VIEWS    */}
       {/* ========================================== */}
-      <main className="flex-1 p-4 sm:p-6 md:p-8 space-y-6 max-w-[1600px] mx-auto overflow-y-auto">
+      <main className="flex-1 w-full min-w-0 p-4 sm:p-6 md:p-8 space-y-6 max-w-[1600px] mx-auto overflow-y-auto">
         
         {/* Top Header Controls Bar */}
         <header className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-2 border-b border-[#071a3d]/10 dark:border-[#c78c06]/20">
