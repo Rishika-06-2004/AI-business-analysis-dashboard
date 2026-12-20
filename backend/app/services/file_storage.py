@@ -14,7 +14,7 @@ from app.connection import get_connection
 
 DEFAULT_MAX_UPLOAD_SIZE_BYTES = 25 * 1024 * 1024
 CHUNK_SIZE_BYTES = 1024 * 1024
-ALLOWED_EXTENSIONS = {".pdf", ".csv", ".xlsx", ".xls"}
+ALLOWED_EXTENSIONS = {".pdf", ".csv", ".xlsx", ".xls", ".txt", ".md"}
 DEFAULT_RETENTION_DAYS = 30
 
 
@@ -132,7 +132,7 @@ def _validate_file_content(data: bytes, extension: str) -> None:
             raise InvalidFileContentError
         return
 
-    if extension == ".csv":
+    if extension in (".csv", ".txt", ".md"):
         if (
             b"\x00" in header
             and not header.startswith((b"\xff\xfe", b"\xfe\xff"))
@@ -191,6 +191,8 @@ def store_uploaded_file(
             "spreadsheetml.sheet"
         ),
         ".xls": "application/vnd.ms-excel",
+        ".txt": "text/plain",
+        ".md": "text/markdown",
     }[extension]
 
     try:

@@ -121,7 +121,7 @@ def upload_file(
             status_code=415,
             detail=(
                 "Unsupported file type. Upload a PDF, CSV, "
-                "XLSX, or XLS file."
+                "XLSX, XLS, TXT, or MD file."
             ),
         ) from None
 

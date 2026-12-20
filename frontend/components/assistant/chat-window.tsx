@@ -289,7 +289,7 @@ export function ChatWindow() {
                         type="file"
                         onChange={handleFileChange}
                         className="hidden"
-                        accept=".pdf,.csv,.xlsx,.xls,application/pdf,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel"
+                        accept=".pdf,.csv,.xlsx,.xls,.txt,.md,application/pdf,text/csv,text/plain,text/markdown,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel"
                     />
 
                     {/* Plus File Attach Button */}

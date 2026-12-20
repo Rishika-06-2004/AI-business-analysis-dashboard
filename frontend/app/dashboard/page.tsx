@@ -1652,7 +1652,7 @@ setAllOrders(
                 }
               }}
               className="hidden"
-              accept=".xlsx,.xls,.csv,.pdf"
+              accept=".xlsx,.xls,.csv,.pdf,.txt,.md"
             />
 
             {/* Left Action Buttons (+ File Attachment & Search Icon) */}

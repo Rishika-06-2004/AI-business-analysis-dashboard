@@ -182,6 +182,20 @@ def _read_csv(data: bytes, filename: str) -> dict:
     }
 
 
+def _decode_text(data: bytes) -> str:
+    if data.startswith((b"\xff\xfe", b"\xfe\xff")):
+        return data.decode("utf-16")
+
+    try:
+        return data.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        return data.decode("cp1252", errors="replace")
+
+
+def _read_text(data: bytes) -> dict:
+    return {"text": _decode_text(data)}
+
+
 def _read_xlsx(data: bytes) -> dict:
     workbook = openpyxl.load_workbook(
         io.BytesIO(data),
@@ -294,6 +308,8 @@ def read_uploaded_file(file_id: str | uuid.UUID) -> dict:
         ".csv": lambda data: _read_csv(data, filename),
         ".xlsx": _read_xlsx,
         ".xls": _read_xls,
+        ".txt": _read_text,
+        ".md": _read_text,
     }
 
     reader = readers.get(extension)

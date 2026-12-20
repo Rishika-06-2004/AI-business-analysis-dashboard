@@ -105,6 +105,26 @@ class FileReaderTests(unittest.TestCase):
         self.metadata[uploaded["file_id"]] = uploaded
         return uploaded
 
+    def test_reads_text_file(self):
+        uploaded = self._upload(
+            "notes.txt",
+            b"Revenue grew 10%.\nNext quarter looks strong.",
+        )
+
+        result = read_uploaded_file(uploaded["file_id"])
+
+        self.assertEqual(
+            result["content"]["text"],
+            "Revenue grew 10%.\nNext quarter looks strong.",
+        )
+
+    def test_reads_markdown_file(self):
+        uploaded = self._upload("notes.md", b"# Heading\n\n- item one\n")
+
+        result = read_uploaded_file(uploaded["file_id"])
+
+        self.assertEqual(result["content"]["text"], "# Heading\n\n- item one\n")
+
     def test_reads_csv_columns_and_rows(self):
         uploaded = self._upload("sales.csv", b"month,revenue\nJan,120\nFeb,140\n")
 

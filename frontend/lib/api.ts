@@ -35,7 +35,7 @@ export class ApiError extends Error {
 export interface FileUploadResponse {
   file_id: string;
   filename: string;
-  file_type: "pdf" | "csv" | "xlsx" | "xls";
+  file_type: "pdf" | "csv" | "xlsx" | "xls" | "txt" | "md";
   status: "uploaded";
   size_bytes: number;
   file_token?: string;

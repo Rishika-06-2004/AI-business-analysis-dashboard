@@ -272,7 +272,7 @@ export function ConnectionSection() {
                 type="file"
                 onChange={handleFileChange}
                 className="hidden"
-                accept=".xlsx,.xls,.csv,.pdf"
+                accept=".xlsx,.xls,.csv,.pdf,.txt,.md"
               />
 
               <div
