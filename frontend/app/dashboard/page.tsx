@@ -1462,7 +1462,7 @@ setAllOrders(
       {/* ========================================== */}
       {/* MOBILE TOP HEADER & DRAWER                 */}
       {/* ========================================== */}
-      <div className="md:hidden border-b border-[#071a3d]/15 bg-white/95 dark:bg-[#121c2b] dark:border-[#c78c06]/30 px-4 py-3 flex items-center justify-between sticky top-0 z-50 backdrop-blur-xl">
+      <div className="md:hidden fixed inset-x-0 top-0 z-50 border-b border-[#071a3d]/15 bg-white/95 dark:bg-[#121c2b] dark:border-[#c78c06]/30 px-4 py-3 flex items-center justify-between backdrop-blur-xl">
         <div className="flex items-center gap-3">
           <button
             type="button"
@@ -1571,7 +1571,7 @@ setAllOrders(
       {/* ========================================== */}
       {/* MAIN DASHBOARD CONTENT AREA & SUB VIEWS    */}
       {/* ========================================== */}
-      <main className="flex-1 w-full min-w-0 p-4 sm:p-6 md:p-8 space-y-6 max-w-[1600px] mx-auto overflow-y-auto">
+      <main className="flex-1 w-full min-w-0 p-4 pt-20 sm:p-6 sm:pt-20 md:p-8 md:pt-8 space-y-6 max-w-[1600px] mx-auto overflow-y-auto">
         
         {/* Top Header Controls Bar */}
         <header className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-2 border-b border-[#071a3d]/10 dark:border-[#c78c06]/20">
