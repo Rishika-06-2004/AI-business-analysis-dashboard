@@ -19,10 +19,10 @@ import {
 } from 'lucide-react'
 import { useAuth } from '@/components/auth-provider'
 import {
-  apiFetch,
   getDashboardData,
+  uploadFileForAnalysis,
+  MAX_UPLOAD_MB,
   type DashboardApiResponse,
-  type FileUploadResponse,
 } from '@/lib/api'
 
 const sources = [
@@ -169,15 +169,10 @@ export function ConnectionSection() {
 
     try {
       // 1. Upload the file so the backend can store and parse it.
-      const formData = new FormData()
-      formData.append('file', selectedFile)
-      if (user?.userId) formData.append('user_id', user.userId)
-      if (user?.organizationId) formData.append('organization_id', user.organizationId)
-
-      const uploaded = await apiFetch<FileUploadResponse>('/files/upload', {
-        method: 'POST',
-        body: formData,
-      })
+      const uploaded = await uploadFileForAnalysis(
+        selectedFile,
+        user?.organizationId ?? null
+      )
 
       // Keep the file ID and access token for the dashboard even if the
       // inline preview fails.
@@ -350,6 +345,9 @@ export function ConnectionSection() {
                     >
                       Browse files
                     </button>
+                    <p className="mt-3 font-mono text-[10px] sm:text-[11px] tracking-[0.12em] text-[#071a3d]/60 dark:text-[#ddd3d2]/70 uppercase">
+                      PDF · CSV · XLSX · XLS · TXT · MD · max {MAX_UPLOAD_MB} MB
+                    </p>
                     <p className="mt-5 font-mono text-[9px] sm:text-[10px] tracking-[0.14em] text-[#071a3d]/50 dark:text-[#ddd3d2]/60 uppercase font-semibold">
                       AES-256 at rest · SOC 2 Type II · EU &amp; US regions
                     </p>

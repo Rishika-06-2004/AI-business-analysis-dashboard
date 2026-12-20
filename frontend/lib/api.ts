@@ -4,6 +4,10 @@ if (!API_URL) {
   throw new Error("NEXT_PUBLIC_API_URL is not configured");
 }
 
+export const MAX_UPLOAD_MB = Number(
+  process.env.NEXT_PUBLIC_MAX_UPLOAD_MB ?? "49"
+);
+
 export const ACCESS_TOKEN_KEY = "insightflow_access_token";
 
 export function getAccessToken(): string | null {
@@ -63,10 +67,18 @@ export async function apiFetch<T = unknown>(
       headers.set("Authorization", `Bearer ${accessToken}`);
     }
 
-    const response = await fetch(`${API_URL}${endpoint}`, {
-        ...options,
-        headers,
-    });
+    let response: Response;
+    try {
+        response = await fetch(`${API_URL}${endpoint}`, {
+            ...options,
+            headers,
+        });
+    } catch {
+        throw new ApiError(
+            `Could not reach the API at ${API_URL}. Check that the backend is deployed and allows this site.`,
+            0
+        );
+    }
 
     if (!response.ok) {
         let message = "The request could not be completed.";
@@ -84,24 +96,70 @@ export async function apiFetch<T = unknown>(
     return response.json() as Promise<T>;
 }
 
-export async function uploadChatFile(
+export interface UploadTargetResponse {
+    file_id: string;
+    filename: string;
+    file_type: FileUploadResponse["file_type"];
+    upload_url: string;
+}
+
+export async function uploadFileForAnalysis(
     file: File,
-    userId: string,
     organizationId: string | null
 ): Promise<FileUploadResponse> {
-    const formData = new FormData();
-
-    formData.append("file", file);
-    formData.append("user_id", userId);
-
-    if (organizationId) {
-        formData.append("organization_id", organizationId);
+    // Guard the obvious case before spending time on a large upload.
+    if (file.size > MAX_UPLOAD_MB * 1024 * 1024) {
+        throw new ApiError(
+            `"${file.name}" is ${(file.size / (1024 * 1024)).toFixed(1)} MB. The maximum upload size is ${MAX_UPLOAD_MB} MB.`,
+            413
+        );
     }
 
-    return apiFetch<FileUploadResponse>("/files/upload", {
+    // 1. Ask the backend for a signed Storage upload URL. The file itself
+    // goes straight to Supabase, bypassing serverless body-size limits.
+    const target = await apiFetch<UploadTargetResponse>("/files/upload-url", {
         method: "POST",
-        body: formData,
+        body: JSON.stringify({ filename: file.name }),
     });
+
+    const storageForm = new FormData();
+    storageForm.append("cacheControl", "3600");
+    storageForm.append("file", file, file.name);
+
+    let storageResponse: Response;
+    try {
+        storageResponse = await fetch(target.upload_url, {
+            method: "PUT",
+            body: storageForm,
+        });
+    } catch {
+        throw new ApiError("The file could not be uploaded to storage.", 0);
+    }
+
+    if (!storageResponse.ok) {
+        throw new ApiError(
+            "The file could not be uploaded to storage.",
+            storageResponse.status
+        );
+    }
+
+    // 2. Let the backend verify the stored object and record its metadata.
+    return apiFetch<FileUploadResponse>("/files/upload-complete", {
+        method: "POST",
+        body: JSON.stringify({
+            file_id: target.file_id,
+            filename: target.filename,
+            ...(organizationId ? { organization_id: organizationId } : {}),
+        }),
+    });
+}
+
+export async function uploadChatFile(
+    file: File,
+    _userId: string,
+    organizationId: string | null
+): Promise<FileUploadResponse> {
+    return uploadFileForAnalysis(file, organizationId);
 }
 
 export async function askFileQuestion(

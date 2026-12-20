@@ -28,7 +28,7 @@ PostgreSQL is used for authentication and for uploaded-file metadata (`data_file
 - Signup and login endpoints backed by PostgreSQL, with passwords hashed using `pwdlib`.
 - Password-reset request, OTP verification, and password-reset endpoints. Sending reset email requires SMTP configuration.
 - File upload for PDF, CSV, XLSX, and XLS files.
-- Upload validation, a default 25 MiB upload-size limit, generated UUID file IDs, Supabase Storage for file bytes, and PostgreSQL metadata.
+- Upload validation, a default 49 MiB upload-size limit, generated UUID file IDs, Supabase Storage for file bytes, and PostgreSQL metadata.
 - Signed, expiring session and file-access tokens (`SECRET_KEY`), with optional `X-File-Token` access for uploaded files.
 - A dashboard endpoint that profiles the uploaded file into KPIs, summary, columns and insights, plus a responsive dashboard UI that reuses the last uploaded file.
 - File reading by file ID. PDFs are extracted page by page with page numbers. CSV and Excel files return sheet names, column names, and row data.
@@ -151,7 +151,7 @@ The full list read by the code:
 | `FRONTEND_URLS` | Recommended | Comma-separated allowed browser origins for CORS, e.g. `https://your-frontend.vercel.app,http://localhost:3000`. Defaults to `http://localhost:3000`. |
 | `GEMINI_MODEL` | No | Model name; defaults to `gemini-3-flash-preview`. |
 | `GEMINI_MAX_CONTENT_CHARS` | No | Caps how much extracted file content is sent to Gemini. |
-| `MAX_UPLOAD_SIZE_BYTES` | No | Upload limit; defaults to 26,214,400 bytes (25 MiB). Must be a plain positive integer. |
+| `MAX_UPLOAD_SIZE_BYTES` | No | Upload limit; defaults to 51,380,224 bytes (49 MiB). Must be a plain positive integer. |
 | `UPLOAD_RETENTION_DAYS` | No | Retention used by upload cleanup; defaults to 30 days. |
 | `SMTP_EMAIL`, `SMTP_APP_PASSWORD` | No | Gmail SMTP credentials for password-reset email. |
 
@@ -225,7 +225,7 @@ The assistant reuses the file you already uploaded from the home page or dashboa
 
 The request flow is:
 
-1. `ChatWindow` sends the selected file as multipart form data to `POST /files/upload`.
+1. `ChatWindow` requests a signed Storage URL from `POST /files/upload-url`, uploads the file directly to Supabase Storage, then calls `POST /files/upload-complete`. Uploading straight to Storage avoids serverless request-body limits (Vercel caps requests at about 4.5 MB).
 2. FastAPI validates it, uploads the bytes to Supabase Storage, inserts metadata into the `data_files` table, and returns a UUID `file_id`, a signed `file_token`, and file metadata. The frontend keeps them in `sessionStorage` so the dashboard and assistant can reuse them.
 3. When a question is sent, the frontend posts the ID, the question, and the `X-File-Token` header to `POST /chat`.
 4. `ensure_file_access` accepts a valid file token or the owning user; the chat route then reads the file (metadata from PostgreSQL, bytes from Supabase Storage).
@@ -243,7 +243,7 @@ Important files and folders:
 | `frontend/components/assistant/suggested-prompts.tsx` | Suggested question buttons. |
 | `frontend/lib/api.ts` | API base URL, JSON and multipart requests, upload helper, chat helper, and friendly API errors. |
 | `backend/app/main.py` | FastAPI app, CORS configuration, health/root handlers, and router registration. |
-| `backend/app/routes/uploads.py` | `POST /files/upload` endpoint and upload error-to-HTTP mapping. |
+| `backend/app/routes/uploads.py` | `POST /files/upload`, `/files/upload-url`, and `/files/upload-complete` endpoints and upload error-to-HTTP mapping. |
 | `backend/app/services/file_storage.py` | Extension/size/content checks, Supabase Storage upload/download, PostgreSQL metadata, and retention cleanup. |
 | `backend/app/services/file_access.py` | Signed file-token and owner checks for uploaded files. |
 | `backend/app/services/file_reader.py` | PDF, CSV, XLSX, and XLS extraction into page or sheet/row structures. |
@@ -270,7 +270,9 @@ Use Swagger UI at `/docs` for interactive requests. The backend currently expose
 | `POST /auth/forgot-password` | JSON: `email`. | Create and email a password-reset OTP. Requires SMTP configuration. |
 | `POST /auth/verify-reset-otp` | JSON: `email`, `otp`. | Verify the reset OTP. |
 | `POST /auth/reset-password` | JSON: `email`, `otp`, `new_password`. | Set a new password after OTP validation. |
-| `POST /files/upload` | Multipart form field named `file`. | Validate and store a supported file; returns its file ID. |
+| `POST /files/upload` | Multipart form field named `file`. | Validate and store a supported file through the backend; returns its file ID. |
+| `POST /files/upload-url` | JSON: `filename`. | Return a signed Supabase Storage upload URL so the browser can upload directly. |
+| `POST /files/upload-complete` | JSON: `file_id`, `filename`, optional `organization_id`. | Verify the stored object and record its metadata; returns the file ID and token. |
 | `POST /chat` | JSON: `file_id`, `question`, optional `X-File-Token` header. | Read the file, ask Gemini, and return the answer. |
 | `GET /dashboard/{file_id}` | Path: file ID, optional `X-File-Token` header. | Profile the uploaded file into KPIs, summary, columns, and insights. |
 
@@ -350,7 +352,7 @@ The standalone `backend/test_gemini.py` makes a real Gemini API request. Run it 
 - **Keep Gemini credentials private.** `GEMINI_API_KEY` is read by the backend service. Never expose it through a `NEXT_PUBLIC_` variable, frontend source, or a committed `.env` file. The repository ignores environment files.
 - **Authentication is still evolving.** Signup and login verify credentials and return a signed, expiring session token, and uploaded files can be protected with a signed `X-File-Token`. Upload and chat accept optional authentication, and file ownership is enforced when metadata exists. Set a strong `SECRET_KEY`; without it, tokens are signed with a public development fallback. Tokens are bearer secrets - anyone holding one can access that file until it expires (24 hours by default).
 - **Storage access relies on the service-role key.** Uploads live in Supabase Storage and metadata in PostgreSQL. `SUPABASE_SERVICE_ROLE_KEY` bypasses row-level security, so keep it server-side only. A retention helper (`UPLOAD_RETENTION_DAYS`, default 30) can purge old uploads, but it must be scheduled to run.
-- **There is a 25 MiB upload cap by default.** It can be changed with `MAX_UPLOAD_SIZE_BYTES`. A higher upload limit does not mean the complete file will fit in Gemini's context.
+- **There is a 49 MiB upload cap by default.** It can be changed with `MAX_UPLOAD_SIZE_BYTES`. A higher upload limit does not mean the complete file will fit in Gemini's context.
 - **Whole-file context is sent to Gemini.** The current reader extracts the file and serializes the resulting content into one prompt. There is no truncation, token budgeting, chunk retrieval, or ChromaDB index. Large spreadsheets or PDFs can exceed model context limits or use substantial tokens.
 - **PDF extraction is text-only.** Scanned/image-only PDFs have no OCR path. Encrypted PDFs are rejected by the reader.
 - **Spreadsheet values may be incomplete.** XLSX is read in `data_only` mode, so formula cells depend on cached workbook values. Spreadsheet extraction is for chatbot context, not analysis or calculation guarantees.

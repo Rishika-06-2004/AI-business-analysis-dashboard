@@ -12,10 +12,21 @@ from supabase import create_client
 from app.connection import get_connection
 
 
-DEFAULT_MAX_UPLOAD_SIZE_BYTES = 25 * 1024 * 1024
+DEFAULT_MAX_UPLOAD_SIZE_BYTES = 49 * 1024 * 1024
 CHUNK_SIZE_BYTES = 1024 * 1024
 ALLOWED_EXTENSIONS = {".pdf", ".csv", ".xlsx", ".xls", ".txt", ".md"}
 DEFAULT_RETENTION_DAYS = 30
+MIME_TYPES = {
+    ".pdf": "application/pdf",
+    ".csv": "text/csv",
+    ".xlsx": (
+        "application/vnd.openxmlformats-officedocument."
+        "spreadsheetml.sheet"
+    ),
+    ".xls": "application/vnd.ms-excel",
+    ".txt": "text/plain",
+    ".md": "text/markdown",
+}
 
 
 class UploadError(Exception):
@@ -183,17 +194,7 @@ def store_uploaded_file(
     file_id_text = str(file_id)
     storage_key = f"{file_id_text}{extension}"
 
-    mime_type = {
-        ".pdf": "application/pdf",
-        ".csv": "text/csv",
-        ".xlsx": (
-            "application/vnd.openxmlformats-officedocument."
-            "spreadsheetml.sheet"
-        ),
-        ".xls": "application/vnd.ms-excel",
-        ".txt": "text/plain",
-        ".md": "text/markdown",
-    }[extension]
+    mime_type = MIME_TYPES[extension]
 
     try:
         client = _get_supabase()
@@ -222,6 +223,110 @@ def store_uploaded_file(
         "size_bytes": size_bytes,
         "storage_key": storage_key,
         "mime_type": mime_type,
+    }
+
+    if uploaded_by:
+        metadata["uploaded_by"] = str(uploaded_by)
+
+    return metadata
+
+
+def prepare_direct_upload(original_filename: str) -> dict:
+    """Create a signed Supabase upload URL for a browser-side upload.
+
+    Uploading straight to Supabase Storage keeps large files away from
+    serverless request-body limits (Vercel caps requests at ~4.5 MB).
+    """
+
+    filename = _safe_filename(original_filename)
+    extension = Path(filename).suffix.lower()
+
+    if not filename or extension not in ALLOWED_EXTENSIONS:
+        raise UnsupportedFileTypeError
+
+    file_id_text = str(uuid.uuid4())
+    storage_key = f"{file_id_text}{extension}"
+
+    try:
+        client = _get_supabase()
+        signed = client.storage.from_(_get_bucket()).create_signed_upload_url(
+            storage_key
+        )
+    except UploadConfigurationError:
+        raise
+    except Exception as error:
+        raise StorageServiceError(
+            "Unable to prepare the file upload."
+        ) from error
+
+    return {
+        "file_id": file_id_text,
+        "filename": filename,
+        "file_type": extension.lstrip("."),
+        "mime_type": MIME_TYPES[extension],
+        "storage_key": storage_key,
+        "upload_url": signed["signed_url"],
+    }
+
+
+def finalize_direct_upload(
+    file_id: str | uuid.UUID,
+    original_filename: str,
+    uploaded_by: str | None = None,
+) -> dict:
+    """Validate a browser-uploaded object and return its file metadata."""
+
+    filename = _safe_filename(original_filename)
+    extension = Path(filename).suffix.lower()
+
+    if not filename or extension not in ALLOWED_EXTENSIONS:
+        raise UnsupportedFileTypeError
+
+    try:
+        parsed_file_id = uuid.UUID(str(file_id))
+    except (AttributeError, TypeError, ValueError):
+        raise InvalidFileContentError from None
+
+    storage_key = f"{parsed_file_id}{extension}"
+
+    try:
+        client = _get_supabase()
+        bucket = client.storage.from_(_get_bucket())
+
+        if not bucket.exists(storage_key):
+            raise InvalidFileContentError
+
+        object_info = bucket.info(storage_key)
+        size_bytes = int(object_info.get("size") or 0)
+
+    except UploadConfigurationError:
+        raise
+    except UploadError:
+        raise
+    except Exception as error:
+        raise StorageServiceError(
+            "Unable to verify the uploaded file."
+        ) from error
+
+    if size_bytes <= 0:
+        raise InvalidFileContentError
+
+    if size_bytes > get_max_upload_size_bytes():
+        try:
+            bucket.remove([storage_key])
+        except Exception:
+            # The caller still gets a size error; cleanup is best effort.
+            pass
+        raise FileTooLargeError
+
+    metadata = {
+        "file_id": str(parsed_file_id),
+        "filename": filename,
+        "file_type": extension.lstrip("."),
+        "status": "uploaded",
+        "size_bytes": size_bytes,
+        "storage_key": storage_key,
+        "mime_type": MIME_TYPES[extension],
     }
 
     if uploaded_by:
