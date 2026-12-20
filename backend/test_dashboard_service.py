@@ -189,6 +189,46 @@ class DashboardServiceTests(unittest.TestCase):
         self.assertEqual(result["summary"]["total_rows"], 5)
         self.assertEqual(result["columns"][0]["name"], "Region")
 
+    def test_single_space_numeric_pdf_table_is_analyzed(self):
+        pages = [
+            {
+                "page_number": 1,
+                "text": (
+                    "sales_data_sample\nPage 1\n"
+                    "ORDERNUMBER QUANTITYORDERED PRICEEACH ORDERLINENUMBER SALES\n"
+                    "10107 30 95.7 2 2871\n"
+                    "10121 34 81.35 5 2765.9\n"
+                    "10134 41 94.74 2 3884.34\n"
+                ),
+            },
+            {
+                "page_number": 2,
+                "text": (
+                    "sales_data_sample\nPage 2\n"
+                    "10411 23 100 9 4140.23\n"
+                    "10424 50 100 6 12001\n"
+                    "10107 39 99.91 5 3896.49\n"
+                ),
+            },
+        ]
+
+        result = analyze_uploaded_file(
+            make_document_uploaded_file({"pages": pages})
+        )
+
+        self.assertEqual(result["summary"]["total_rows"], 6)
+        self.assertEqual(
+            [column["name"] for column in result["columns"]],
+            [
+                "ORDERNUMBER", "QUANTITYORDERED", "PRICEEACH",
+                "ORDERLINENUMBER", "SALES",
+            ],
+        )
+        self.assertAlmostEqual(
+            result["numeric_summaries"]["SALES"]["sum"],
+            29558.96,
+        )
+
     def test_prose_pdf_falls_back_to_document_profile(self):
         content = {
             "pages": [{

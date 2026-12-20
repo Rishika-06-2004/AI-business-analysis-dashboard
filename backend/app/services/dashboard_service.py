@@ -336,6 +336,53 @@ def _table_sheet(sheet_name: str, table_rows: list[list[str]]) -> dict:
     }
 
 
+def _numeric_table_rows(lines: list[str]) -> list[list[str]] | None:
+    """Detect single-space separated numeric tables (common PDF exports).
+
+    Rows such as ``10107 30 95.7 2 2871`` are recognized, and a header line
+    with the same number of non-numeric fields is reused when present.
+    """
+
+    candidate_rows: list[list[str]] = []
+    header_rows: list[list[str]] = []
+
+    for line in lines:
+        tokens = line.split()
+
+        if len(tokens) < 2:
+            continue
+
+        numeric = sum(1 for token in tokens if _to_number(token) is not None)
+
+        if numeric == len(tokens):
+            candidate_rows.append(tokens)
+        elif numeric == 0 and len(tokens) >= 3:
+            header_rows.append(tokens)
+
+    if len(candidate_rows) < 5:
+        return None
+
+    width = Counter(len(row) for row in candidate_rows).most_common(1)[0][0]
+
+    if width < 2:
+        return None
+
+    rows = [row for row in candidate_rows if len(row) == width]
+
+    if len(rows) < 5:
+        return None
+
+    header = next(
+        (header for header in header_rows if len(header) == width),
+        None,
+    )
+
+    return [
+        header or [f"Column_{index}" for index in range(1, width + 1)],
+        *rows,
+    ]
+
+
 def _document_sheets(content: dict, filename: Any) -> list[dict]:
     """Turn document text into sheets the dashboard analysis can use."""
 
@@ -352,6 +399,18 @@ def _document_sheets(content: dict, filename: Any) -> list[dict]:
 
     if sheets:
         return sheets
+
+    # Single-space numeric tables (e.g. a PDF export of a dataset).
+    numeric_rows = _numeric_table_rows(
+        [
+            line
+            for _, text in sections
+            for line in text.splitlines()
+        ]
+    )
+
+    if numeric_rows:
+        return [_table_sheet(f"{stem} - Table", numeric_rows)]
 
     # No table was found: profile the text so the dashboard still shows
     # something meaningful for a prose document.
