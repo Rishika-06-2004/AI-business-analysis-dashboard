@@ -1,9 +1,6 @@
-import json
 import os
-import tempfile
 import unittest
 import uuid
-from pathlib import Path
 from unittest.mock import patch
 
 from fastapi import HTTPException
@@ -50,29 +47,26 @@ class TokenTests(unittest.TestCase):
 
 class FileAccessTests(unittest.TestCase):
     def setUp(self):
-        self.tempdir = tempfile.TemporaryDirectory()
-        self.addCleanup(self.tempdir.cleanup)
-        self.upload_dir = Path(self.tempdir.name)
-
-        env = patch.dict(os.environ, {"UPLOAD_DIR": str(self.upload_dir)})
-        env.start()
-        self.addCleanup(env.stop)
-
         self.file_id = uuid.uuid4()
-        (self.upload_dir / f"{self.file_id}.csv").write_text("a,b\n1,2\n")
-        (self.upload_dir / f"{self.file_id}.json").write_text(
-            json.dumps(
-                {
-                    "file_id": str(self.file_id),
-                    "filename": "data.csv",
-                    "file_type": "csv",
-                    "status": "uploaded",
-                    "size_bytes": 8,
-                    "storage_key": f"{self.file_id}.csv",
-                    "uploaded_by": "owner-1",
-                }
-            )
+        self.stored_file = {
+            "file_id": str(self.file_id),
+            "filename": "data.csv",
+            "file_type": "csv",
+            "status": "uploaded",
+            "storage_key": f"{self.file_id}.csv",
+            "uploaded_by": "owner-1",
+        }
+
+        access_lookup = patch(
+            "app.services.file_access.get_uploaded_file",
+            side_effect=lambda file_id: (
+                self.stored_file
+                if str(file_id) == str(self.file_id)
+                else None
+            ),
         )
+        access_lookup.start()
+        self.addCleanup(access_lookup.stop)
 
     def test_owner_can_access(self):
         ensure_file_access(str(self.file_id), None, "owner-1")

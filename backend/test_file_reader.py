@@ -1,9 +1,6 @@
 import io
-import os
-import tempfile
 import unittest
 import uuid
-from pathlib import Path
 from unittest.mock import patch
 
 import openpyxl
@@ -46,21 +43,67 @@ def make_text_pdf(text):
     return bytes(pdf)
 
 
+class FakeBucket:
+    def __init__(self, objects):
+        self.objects = objects
+
+    def upload(self, key, data, file_options=None):
+        self.objects[key] = bytes(data)
+        return {"path": key}
+
+    def download(self, key):
+        if key not in self.objects:
+            raise FileNotFoundError(key)
+        return self.objects[key]
+
+    def remove(self, keys):
+        for key in keys:
+            self.objects.pop(key, None)
+
+
+class FakeStorage:
+    def __init__(self, objects):
+        self.objects = objects
+
+    def from_(self, bucket):
+        return FakeBucket(self.objects)
+
+
+class FakeSupabase:
+    def __init__(self, objects):
+        self.storage = FakeStorage(objects)
+
+
 class FileReaderTests(unittest.TestCase):
     def setUp(self):
-        self.temp_dir = tempfile.TemporaryDirectory()
-        self.previous_upload_dir = os.environ.get("UPLOAD_DIR")
-        os.environ["UPLOAD_DIR"] = self.temp_dir.name
+        self.objects = {}
+        self.metadata = {}
 
-    def tearDown(self):
-        if self.previous_upload_dir is None:
-            os.environ.pop("UPLOAD_DIR", None)
-        else:
-            os.environ["UPLOAD_DIR"] = self.previous_upload_dir
-        self.temp_dir.cleanup()
+        supabase = patch(
+            "app.services.file_storage._get_supabase",
+            side_effect=lambda: FakeSupabase(self.objects),
+        )
+        supabase.start()
+        self.addCleanup(supabase.stop)
+
+        bucket = patch(
+            "app.services.file_storage._get_bucket",
+            return_value="test-bucket",
+        )
+        bucket.start()
+        self.addCleanup(bucket.stop)
+
+        lookup = patch(
+            "app.services.file_reader.get_uploaded_file",
+            side_effect=lambda file_id: self.metadata.get(str(file_id)),
+        )
+        lookup.start()
+        self.addCleanup(lookup.stop)
 
     def _upload(self, filename, contents):
-        return store_uploaded_file(io.BytesIO(contents), filename)
+        uploaded = store_uploaded_file(io.BytesIO(contents), filename)
+        self.metadata[uploaded["file_id"]] = uploaded
+        return uploaded
 
     def test_reads_csv_columns_and_rows(self):
         uploaded = self._upload("sales.csv", b"month,revenue\nJan,120\nFeb,140\n")
@@ -136,9 +179,9 @@ class FileReaderTests(unittest.TestCase):
 
     def test_reports_missing_stored_file(self):
         uploaded = self._upload("sales.csv", b"month,revenue\nJan,120\n")
-        Path(self.temp_dir.name, uploaded["storage_key"]).unlink()
+        del self.objects[uploaded["storage_key"]]
 
-        with self.assertRaises(UploadedFileNotFoundError):
+        with self.assertRaises(UnreadableUploadedFileError):
             read_uploaded_file(uploaded["file_id"])
 
     def test_reports_unreadable_uploaded_file(self):

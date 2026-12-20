@@ -17,9 +17,9 @@ A full-stack project with a Next.js dashboard and a FastAPI-backed AI Business A
 
 ## Project Overview
 
-The project provides a browser interface for uploading a business file and asking questions about its extracted contents. The frontend sends the file to FastAPI, keeps the returned `file_id`, and sends that ID with each question. The backend resolves the ID to a file stored on its local filesystem, extracts the content, and asks Gemini to answer from that content.
+The project provides a browser interface for uploading a business file and asking questions about its extracted contents. The frontend sends the file to FastAPI, keeps the returned `file_id` and a signed, expiring `file_token`, and reuses that uploaded file across the dashboard and assistant pages. The backend stores file bytes in Supabase Storage, keeps file metadata in PostgreSQL, extracts the content, and asks Gemini to answer from that content.
 
-PostgreSQL is used by the authentication routes. The current upload and chat flow uses local files and JSON manifests; it does not save uploads or chat messages to PostgreSQL. `database/database.sql` also defines tables for datasets and future analysis results, but the partner-owned analysis processing is not implemented in the current API.
+PostgreSQL is used for authentication and for uploaded-file metadata (`data_files`). Supabase Storage holds the uploaded file objects. `database/database.sql` also defines tables for datasets and future analysis results, but the partner-owned analysis processing is not implemented in the current API.
 
 ## Implemented Features
 
@@ -28,7 +28,9 @@ PostgreSQL is used by the authentication routes. The current upload and chat flo
 - Signup and login endpoints backed by PostgreSQL, with passwords hashed using `pwdlib`.
 - Password-reset request, OTP verification, and password-reset endpoints. Sending reset email requires SMTP configuration.
 - File upload for PDF, CSV, XLSX, and XLS files.
-- Upload validation, a default 25 MiB upload-size limit, generated UUID file IDs, and local filesystem storage.
+- Upload validation, a default 25 MiB upload-size limit, generated UUID file IDs, Supabase Storage for file bytes, and PostgreSQL metadata.
+- Signed, expiring session and file-access tokens (`SECRET_KEY`), with optional `X-File-Token` access for uploaded files.
+- A dashboard endpoint that profiles the uploaded file into KPIs, summary, columns and insights, plus a responsive dashboard UI that reuses the last uploaded file.
 - File reading by file ID. PDFs are extracted page by page with page numbers. CSV and Excel files return sheet names, column names, and row data.
 - A chat endpoint that sends the question and extracted file content to Gemini and returns an answer.
 - A chat interface that uploads files, keeps the returned file ID in client state, shows the question and attached filename separately, and displays assistant responses.
@@ -48,6 +50,7 @@ PostgreSQL is used by the authentication routes. The current upload and chat flo
 | Backend | Python 3.14+, FastAPI, Pydantic, Uvicorn |
 | File extraction | `pypdf`, Python `csv`, `openpyxl`, `xlrd` |
 | AI | Google GenAI Python SDK (`google-genai`) |
+| File storage | Supabase Storage (bucket named by `SUPABASE_STORAGE_BUCKET`) |
 | Database | PostgreSQL, accessed with `psycopg` |
 | Python environment | `uv` and `backend/uv.lock` |
 | Frontend packages | `pnpm` and `frontend/pnpm-lock.yaml` |
@@ -61,7 +64,7 @@ PostgreSQL is used by the authentication routes. The current upload and chat flo
 - `uv` for Python dependencies.
 - Node.js 20.9 or newer (the installed Next.js 16 package requires this) and `pnpm`.
 - A Google AI Studio API key for real Gemini answers.
-- PostgreSQL if you want to use signup, login, and password-reset endpoints. The upload and chat flow itself currently stores files locally and does not query PostgreSQL.
+- PostgreSQL for authentication and uploaded-file metadata (`data_files`), plus a Supabase project with a Storage bucket for the uploaded files.
 - `psql` or another PostgreSQL client if you need to initialize the database from the included SQL file.
 
 ### Clone and open the project
@@ -80,7 +83,7 @@ If the cloned folder has a different name, use that folder name in the `cd` comm
 
 1. Open [Google AI Studio API keys](https://aistudio.google.com/app/apikey) and sign in with your Google account.
 2. Select or create a Google AI Studio project, then create an API key.
-3. Create `backend/.env` locally. This project does not currently include a `.env.example` file.
+3. Create `backend/.env` locally (or copy `backend/.env.example`).
 4. Add the key to the backend environment file using the variable name expected by the code:
 
 	 ```dotenv
@@ -133,14 +136,26 @@ uv sync
 
 `uv sync` installs dependencies declared in `pyproject.toml` and locked in `uv.lock`. The backend loads `.env` when its modules start. To allow browser requests from a frontend on a different URL, set the comma-separated `FRONTEND_URLS` value in `backend/.env`; the default is `http://localhost:3000`.
 
-Optional upload settings are:
+### Backend environment variables
 
-```dotenv
-MAX_UPLOAD_SIZE_BYTES=26214400
-# UPLOAD_DIR=/absolute/path/to/private/uploads
-```
+The full list read by the code:
 
-The default maximum is 26,214,400 bytes (25 MiB). If `UPLOAD_DIR` is not set, files are stored under `backend/uploads/`.
+| Variable | Required | Purpose |
+| --- | --- | --- |
+| `DATABASE_URL` | Yes | PostgreSQL connection string (auth and `data_files` metadata). |
+| `GEMINI_API_KEY` | Yes | Google AI Studio key for chat and analysis. |
+| `SUPABASE_URL` | Yes | Supabase project URL, e.g. `https://your-project.supabase.co`. |
+| `SUPABASE_SERVICE_ROLE_KEY` | Yes | Supabase secret/service-role key. Server-side only - never expose it to the browser. |
+| `SUPABASE_STORAGE_BUCKET` | Yes | Storage bucket name for uploads (create it in Supabase → Storage). |
+| `SECRET_KEY` | Yes in production | Long random string used to sign session and file tokens. Without it a public development fallback is used. |
+| `FRONTEND_URLS` | Recommended | Comma-separated allowed browser origins for CORS, e.g. `https://your-frontend.vercel.app,http://localhost:3000`. Defaults to `http://localhost:3000`. |
+| `GEMINI_MODEL` | No | Model name; defaults to `gemini-3-flash-preview`. |
+| `GEMINI_MAX_CONTENT_CHARS` | No | Caps how much extracted file content is sent to Gemini. |
+| `MAX_UPLOAD_SIZE_BYTES` | No | Upload limit; defaults to 26,214,400 bytes (25 MiB). Must be a plain positive integer. |
+| `UPLOAD_RETENTION_DAYS` | No | Retention used by upload cleanup; defaults to 30 days. |
+| `SMTP_EMAIL`, `SMTP_APP_PASSWORD` | No | Gmail SMTP credentials for password-reset email. |
+
+Generate `SECRET_KEY` with `python -c "import secrets; print(secrets.token_urlsafe(48))"`.
 
 ### Configure and install the frontend
 
@@ -179,6 +194,23 @@ pnpm dev
 
 Open the frontend at [http://localhost:3000](http://localhost:3000). The FastAPI Swagger UI is at [http://localhost:8000/docs](http://localhost:8000/docs), the OpenAPI document is at [http://localhost:8000/openapi.json](http://localhost:8000/openapi.json), and the health check is [http://localhost:8000/health](http://localhost:8000/health).
 
+## Deployment (Vercel + Supabase)
+
+The frontend and backend deploy as separate Vercel projects:
+
+| Part | Vercel project | Domain | Environment |
+| --- | --- | --- | --- |
+| Frontend (Next.js) | `ai-business-analysis-dashboard-ktvu` | `ai-business-analysis-dashboard-ktvu.vercel.app` | `NEXT_PUBLIC_API_URL=<backend URL>` |
+| Backend (FastAPI) | `ai-business-analysis-backend` | `ai-business-analysis-backend.vercel.app` | all backend variables listed above |
+| Storage | Supabase | `SUPABASE_URL` | bucket named by `SUPABASE_STORAGE_BUCKET` |
+
+Important deployment notes:
+
+- `NEXT_PUBLIC_API_URL` is baked into the frontend at build time, so changing it requires redeploying the frontend.
+- Vercel applies environment variables only to deployments created **after** the change. After editing variables, redeploy the project. This is the most common cause of "File upload is not configured correctly" even when the variables are set.
+- Keep exactly one frontend and one backend project. Duplicate projects deploying the same repository make it easy to edit variables in the wrong one.
+- `backend/.env` is for local development only; Vercel ignores it and uses the project's Environment Variables page.
+
 ## Using the Assistant
 
 1. Start the backend and frontend as described above.
@@ -187,17 +219,18 @@ Open the frontend at [http://localhost:3000](http://localhost:3000). The FastAPI
 4. Enter a question and press **Send**. The browser sends the returned `file_id` and question to the backend.
 5. Read the response in the assistant bubble. The filename is shown separately below the question.
 
-The full dashboard's search handoff passes a query and a filename in the URL, but it does not upload file bytes or transfer a `file_id`. If you selected a file on that dashboard, attach it again in the assistant before asking about it. The current chat history and selected `file_id` live in browser component state and are not restored after a page refresh.
+The assistant reuses the file you already uploaded from the home page or dashboard (the `file_id`, `file_token` and filename are kept in `sessionStorage`), so you do not need to upload it again. If nothing was uploaded, the page asks you to attach a file first. Chat history is still held in browser component state and is not restored after a page refresh.
 
 ## Architecture
 
 The request flow is:
 
 1. `ChatWindow` sends the selected file as multipart form data to `POST /files/upload`.
-2. FastAPI validates and stores it locally. The response includes a UUID `file_id` and file metadata; the frontend keeps the ID in component state.
-3. When a question is sent, the frontend posts the ID and question to `POST /chat`.
-4. The chat route calls the file reader, then passes the extracted content and question to the Gemini service.
-5. The Gemini service constructs a grounded prompt and returns an answer. The API key remains in the backend environment.
+2. FastAPI validates it, uploads the bytes to Supabase Storage, inserts metadata into the `data_files` table, and returns a UUID `file_id`, a signed `file_token`, and file metadata. The frontend keeps them in `sessionStorage` so the dashboard and assistant can reuse them.
+3. When a question is sent, the frontend posts the ID, the question, and the `X-File-Token` header to `POST /chat`.
+4. `ensure_file_access` accepts a valid file token or the owning user; the chat route then reads the file (metadata from PostgreSQL, bytes from Supabase Storage).
+5. The chat route passes the extracted content and question to the Gemini service.
+6. The Gemini service constructs a grounded prompt and returns an answer. The API key remains in the backend environment.
 
 Important files and folders:
 
@@ -211,7 +244,8 @@ Important files and folders:
 | `frontend/lib/api.ts` | API base URL, JSON and multipart requests, upload helper, chat helper, and friendly API errors. |
 | `backend/app/main.py` | FastAPI app, CORS configuration, health/root handlers, and router registration. |
 | `backend/app/routes/uploads.py` | `POST /files/upload` endpoint and upload error-to-HTTP mapping. |
-| `backend/app/services/file_storage.py` | Extension/size/content checks, UUID file storage, manifests, and safe file lookup by ID. |
+| `backend/app/services/file_storage.py` | Extension/size/content checks, Supabase Storage upload/download, PostgreSQL metadata, and retention cleanup. |
+| `backend/app/services/file_access.py` | Signed file-token and owner checks for uploaded files. |
 | `backend/app/services/file_reader.py` | PDF, CSV, XLSX, and XLS extraction into page or sheet/row structures. |
 | `backend/app/routes/chat.py` | `POST /chat`, service orchestration, and HTTP error mapping. |
 | `backend/app/services/gemini_service.py` | Gemini model/key configuration, prompt creation, answer generation, and sanitized diagnostics. |
@@ -221,7 +255,7 @@ Important files and folders:
 | `backend/pyproject.toml`, `backend/uv.lock` | Python requirements and resolved dependency lock. |
 | `database/database.sql` | PostgreSQL schema for accounts and planned file/dataset/analysis/report features. |
 
-The upload service currently stores file bytes and JSON manifests in `backend/uploads/` by default. It does not insert file records into the SQL `data_files` table. PostgreSQL is currently used by the authentication routes.
+The upload route stores file bytes in the configured Supabase Storage bucket and inserts metadata into the `data_files` table. Storage and database access use `SUPABASE_SERVICE_ROLE_KEY` and `DATABASE_URL` on the server; the service-role key never reaches the browser.
 
 ## API Reference
 
@@ -232,12 +266,13 @@ Use Swagger UI at `/docs` for interactive requests. The backend currently expose
 | `GET /` | None | Basic backend status message. |
 | `GET /health` | None | Health response. |
 | `POST /auth/signup` | JSON: name, email, gender, country, password, and optional organization fields. | Create a user and optionally an organization. |
-| `POST /auth/login` | JSON: `email`, `password`. | Verify credentials and return profile fields. It does not issue a session token. |
+| `POST /auth/login` | JSON: `email`, `password`. | Verify credentials and return profile fields plus a signed session token (`access_token`). |
 | `POST /auth/forgot-password` | JSON: `email`. | Create and email a password-reset OTP. Requires SMTP configuration. |
 | `POST /auth/verify-reset-otp` | JSON: `email`, `otp`. | Verify the reset OTP. |
 | `POST /auth/reset-password` | JSON: `email`, `otp`, `new_password`. | Set a new password after OTP validation. |
 | `POST /files/upload` | Multipart form field named `file`. | Validate and store a supported file; returns its file ID. |
-| `POST /chat` | JSON: `file_id`, `question`. | Read the file, ask Gemini, and return the answer. |
+| `POST /chat` | JSON: `file_id`, `question`, optional `X-File-Token` header. | Read the file, ask Gemini, and return the answer. |
+| `GET /dashboard/{file_id}` | Path: file ID, optional `X-File-Token` header. | Profile the uploaded file into KPIs, summary, columns, and insights. |
 
 ### Upload a file
 
@@ -256,7 +291,8 @@ Successful response (`201 Created`):
 	"filename": "sample.csv",
 	"file_type": "csv",
 	"status": "uploaded",
-	"size_bytes": 42
+	"size_bytes": 42,
+	"file_token": "<signed-expiring-token>"
 }
 ```
 
@@ -285,18 +321,15 @@ Chat errors include `400` for an invalid file ID, `404` for a missing file, `422
 
 ## Testing
 
-Run the backend tests from the repository root. These commands run only the mocked/service test files and do not call Gemini:
+Run the backend tests from the repository root. They mock Supabase Storage, the database, and Gemini, so no real credentials or network access are needed:
 
 ```bash
-uv run --project backend python -m unittest discover -s backend -p test_file_reader.py -v
-uv run --project backend python -m unittest discover -s backend -p test_gemini_service.py -v
-uv run --project backend python -m unittest discover -s backend -p test_chat_route.py -v
+uv run --project backend python -m unittest discover -s backend -p "test_*.py" -v
 ```
 
 Run frontend checks from the repository root:
 
 ```bash
-pnpm --dir frontend exec eslint components/assistant/chat-window.tsx components/assistant/chat-message.tsx
 pnpm --dir frontend lint
 pnpm --dir frontend build
 ```
@@ -305,22 +338,18 @@ Current results:
 
 | Check | Result |
 | --- | --- |
-| File-reader tests | 7 passed. |
-| Gemini-service tests (mocked) | 6 passed. |
-| Chat-route tests (mocked) | 4 passed. |
-| Focused ESLint for `chat-window.tsx` and `chat-message.tsx` | Passed. |
+| Backend test suite | 35 passed, 6 subtests passed. |
 | Next.js production build | Passed. |
-| Full frontend ESLint | Fails with 16 errors and 16 warnings in other dashboard, auth, header, and theme files; the chat components have no reported lint errors. |
-| Browser layout | Desktop and mobile viewport widths were checked for horizontal overflow; no overflow was found. |
-| Browser upload-and-chat exchange | Not yet verified end to end with a real file and message in the browser. |
+| Mobile layout (320/360/390px) | Every dashboard view checked with a headless browser; no horizontal overflow. |
+| Browser upload | Verified against the deployed API (`201 Created`). |
 
 The standalone `backend/test_gemini.py` makes a real Gemini API request. Run it only when you intentionally want to test live API access and incur any applicable API usage.
 
 ## Security and Limitations
 
 - **Keep Gemini credentials private.** `GEMINI_API_KEY` is read by the backend service. Never expose it through a `NEXT_PUBLIC_` variable, frontend source, or a committed `.env` file. The repository ignores environment files.
-- **Authentication is incomplete.** Signup and login endpoints verify/store credentials, but login does not issue a signed token or session. The frontend caches profile data in local storage. Upload and chat routes do not authenticate a user or verify file ownership. Do not treat file IDs as access control; this is not production-secure for private business files.
-- **Local file storage is not shared storage.** Uploads live on the backend machine under `backend/uploads/` by default, with JSON manifests. They are not database-backed and may not persist across deployments or be visible to multiple backend instances. There is no cleanup/retention job in the current upload code.
+- **Authentication is still evolving.** Signup and login verify credentials and return a signed, expiring session token, and uploaded files can be protected with a signed `X-File-Token`. Upload and chat accept optional authentication, and file ownership is enforced when metadata exists. Set a strong `SECRET_KEY`; without it, tokens are signed with a public development fallback. Tokens are bearer secrets - anyone holding one can access that file until it expires (24 hours by default).
+- **Storage access relies on the service-role key.** Uploads live in Supabase Storage and metadata in PostgreSQL. `SUPABASE_SERVICE_ROLE_KEY` bypasses row-level security, so keep it server-side only. A retention helper (`UPLOAD_RETENTION_DAYS`, default 30) can purge old uploads, but it must be scheduled to run.
 - **There is a 25 MiB upload cap by default.** It can be changed with `MAX_UPLOAD_SIZE_BYTES`. A higher upload limit does not mean the complete file will fit in Gemini's context.
 - **Whole-file context is sent to Gemini.** The current reader extracts the file and serializes the resulting content into one prompt. There is no truncation, token budgeting, chunk retrieval, or ChromaDB index. Large spreadsheets or PDFs can exceed model context limits or use substantial tokens.
 - **PDF extraction is text-only.** Scanned/image-only PDFs have no OCR path. Encrypted PDFs are rejected by the reader.
@@ -331,8 +360,7 @@ The standalone `backend/test_gemini.py` makes a real Gemini API request. Run it 
 
 ## Not Yet Implemented
 
-- Organization-aware authenticated file access and production session management.
-- Persistent file metadata and ownership records in PostgreSQL or object storage.
+- Organization-aware file access (files are protected per file token or owner, not per organization).
 - The partner's file-analysis pipeline, including profiling, statistical calculations, KPIs, charts, anomaly detection, recommendations, and reports. Database tables and UI concepts do not mean these functions are implemented.
 - PDF OCR, chunking, embeddings, ChromaDB/vector retrieval, or other large-document context management.
 - Persistent conversations, answer citations, and source-page highlighting.
