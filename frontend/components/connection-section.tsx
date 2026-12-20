@@ -184,6 +184,7 @@ export function ConnectionSection() {
       const fileToken = uploaded.file_token ?? null
       try {
         sessionStorage.setItem('dashboard_file_id', uploaded.file_id)
+        sessionStorage.setItem('dashboard_filename', uploaded.filename)
         if (fileToken) {
           sessionStorage.setItem('dashboard_file_token', fileToken)
         } else {

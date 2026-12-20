@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Bot, FileCheck, Loader2, Plus, Send, Sparkles, X } from "lucide-react";
 
@@ -22,17 +22,50 @@ export function ChatWindow() {
     const [messages, setMessages] = useState<Message[]>([]);
     const [input, setInput] = useState(() => searchParams.get("q") ?? "");
     const [attachedFile, setAttachedFile] = useState<File | null>(null);
+    const [fileName, setFileName] = useState<string | null>(null);
     const [fileId, setFileId] = useState<string | null>(null);
     const [fileToken, setFileToken] = useState<string | null>(null);
     const [isUploading, setIsUploading] = useState(false);
     const [isSending, setIsSending] = useState(false);
-    const [error, setError] = useState<string | null>(() => {
-        const fileName = searchParams.get("fileName");
-        return fileName
-            ? `"${fileName}" was selected on the dashboard but was not uploaded. Attach it here to ask questions about it.`
-            : null;
-    });
+    const [error, setError] = useState<string | null>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
+
+    function clearStoredFile() {
+        try {
+            sessionStorage.removeItem("dashboard_file_id");
+            sessionStorage.removeItem("dashboard_file_token");
+            sessionStorage.removeItem("dashboard_filename");
+        } catch {
+            // Ignore storage errors.
+        }
+    }
+
+    // Reuse the file already uploaded from the home page or dashboard instead
+    // of asking the user to upload it again here.
+    useEffect(() => {
+        try {
+            const storedId = sessionStorage.getItem("dashboard_file_id");
+            if (storedId) {
+                setFileId(storedId);
+                setFileToken(sessionStorage.getItem("dashboard_file_token"));
+                setFileName(
+                    sessionStorage.getItem("dashboard_filename") ??
+                    searchParams.get("fileName") ??
+                    "Previously uploaded file"
+                );
+                return;
+            }
+        } catch {
+            // sessionStorage can be unavailable; fall through to the prompt.
+        }
+
+        const queryFileName = searchParams.get("fileName");
+        if (queryFileName) {
+            setError(
+                `"${queryFileName}" was selected on the dashboard but was not uploaded. Attach it here to ask questions about it.`
+            );
+        }
+    }, [searchParams]);
 
     async function handleFileChange(event: React.ChangeEvent<HTMLInputElement>) {
         const file = event.currentTarget.files?.[0];
@@ -57,6 +90,7 @@ export function ChatWindow() {
             );
             setFileId(result.file_id);
             setFileToken(result.file_token ?? null);
+            setFileName(result.filename);
             sessionStorage.setItem("dashboard_file_id", result.file_id);
             sessionStorage.setItem("dashboard_filename", result.filename);
             if (result.file_token) {
@@ -87,7 +121,7 @@ export function ChatWindow() {
             id: crypto.randomUUID(),
             role: "user",
             content: text,
-            attachmentName: attachedFile?.name,
+            attachmentName: attachedFile?.name ?? fileName ?? undefined,
         };
 
         setMessages((previousMessages) => [...previousMessages, userMessage]);
@@ -104,11 +138,24 @@ export function ChatWindow() {
             };
             setMessages((previousMessages) => [...previousMessages, assistantMessage]);
         } catch (requestError) {
-            setError(
-                requestError instanceof ApiError
-                    ? `We couldn't get an answer: ${requestError.message}`
-                    : "We couldn't get an answer. Check your connection and try again."
-            );
+            if (
+                requestError instanceof ApiError &&
+                (requestError.status === 401 || requestError.status === 403)
+            ) {
+                setFileId(null);
+                setFileToken(null);
+                setFileName(null);
+                clearStoredFile();
+                setError(
+                    "Your access to that file expired. Please attach it again to continue."
+                );
+            } else {
+                setError(
+                    requestError instanceof ApiError
+                        ? `We couldn't get an answer: ${requestError.message}`
+                        : "We couldn't get an answer. Check your connection and try again."
+                );
+            }
         } finally {
             setIsSending(false);
         }
@@ -124,6 +171,8 @@ export function ChatWindow() {
     function handlePromptSelect(prompt: string) {
         setInput(prompt);
     }
+
+    const displayFileName = attachedFile?.name ?? fileName;
 
     return (
         <div className="flex h-[calc(100vh-180px)] min-h-[500px] flex-col overflow-hidden rounded-2xl border bg-card shadow-sm">
@@ -207,18 +256,19 @@ export function ChatWindow() {
             <div className="border-t p-4">
 
                 {/* Attached File Chip Indicator */}
-                {attachedFile && (
+                {displayFileName && (
                     <div className="mb-2 inline-flex items-center gap-2 rounded-lg bg-primary/10 px-3 py-1.5 text-xs font-medium text-primary">
                         {isUploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileCheck className="h-4 w-4" />}
-                        <span className="max-w-[200px] truncate">{attachedFile.name}</span>
+                        <span className="max-w-[200px] truncate">{displayFileName}</span>
                         <button
                             type="button"
                             onClick={() => {
                                 setAttachedFile(null);
+                                setFileName(null);
                                 setFileId(null);
                                 setFileToken(null);
                                 setError(null);
-                                sessionStorage.removeItem("dashboard_file_token");
+                                clearStoredFile();
                                 if (fileInputRef.current) fileInputRef.current.value = "";
                             }}
                             disabled={isUploading || isSending}
@@ -259,7 +309,7 @@ export function ChatWindow() {
                         onChange={(event) =>
                             setInput(event.target.value)
                         }
-                        placeholder={attachedFile ? `Attached: ${attachedFile.name} — Ask anything...` : "Upload a file to ask about it..."}
+                        placeholder={displayFileName ? `Attached: ${displayFileName} — Ask anything...` : "Upload a file to ask about it..."}
                         className="flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
                     />
 
