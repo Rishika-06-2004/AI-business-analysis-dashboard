@@ -1,7 +1,11 @@
 
 from datetime import date, datetime, timedelta
+import csv
+import io
 import math
 import re
+from collections import Counter
+from pathlib import Path
 from typing import Any
 
 
@@ -211,14 +215,181 @@ def _unique_count(values: list[Any]) -> int:
 # --------------------------------------------------
 
 
+def _document_sections(content: dict) -> list[tuple[str, str]]:
+    """Return labelled text sections for PDF, TXT and MD uploads."""
+
+    sections: list[tuple[str, str]] = []
+
+    pages = content.get("pages")
+    if isinstance(pages, list):
+        for index, page in enumerate(pages, start=1):
+            if not isinstance(page, dict):
+                continue
+            text = page.get("text") or ""
+            if str(text).strip():
+                sections.append(
+                    (f"Page {page.get('page_number', index)}", str(text))
+                )
+
+    text = content.get("text")
+    if isinstance(text, str) and text.strip():
+        sections.append(("Document", text))
+
+    return sections
+
+
+def _delimited_rows(text: str) -> list[list[str]] | None:
+    """Parse text as a delimited table when it looks like one."""
+
+    sample = "\n".join(
+        line for line in text.splitlines()[:50] if line.strip()
+    )
+
+    if not sample:
+        return None
+
+    try:
+        dialect = csv.Sniffer().sniff(sample, delimiters=",;\t|")
+    except csv.Error:
+        return None
+
+    rows = [
+        row
+        for row in csv.reader(io.StringIO(text), dialect)
+        if any(cell.strip() for cell in row)
+    ]
+
+    if len(rows) < 2:
+        return None
+
+    width = len(rows[0])
+
+    if width < 2:
+        return None
+
+    consistent = sum(1 for row in rows if len(row) == width)
+
+    if consistent / len(rows) < 0.6:
+        return None
+
+    return rows
+
+
+def _whitespace_rows(text: str) -> list[list[str]] | None:
+    """Parse space-aligned tables such as text extracted from a PDF."""
+
+    rows = [
+        re.split(r"\s{2,}", line.strip())
+        for line in text.splitlines()
+        if line.strip()
+    ]
+
+    widths = [len(row) for row in rows if 3 <= len(row) <= 12]
+
+    if len(widths) < 5:
+        return None
+
+    width = Counter(widths).most_common(1)[0][0]
+    aligned = [row for row in rows if len(row) == width]
+
+    if len(aligned) < 5 or len(aligned) / len(rows) < 0.4:
+        return None
+
+    return aligned
+
+
+def _table_sheet(sheet_name: str, table_rows: list[list[str]]) -> dict:
+    """Convert a list of table rows (first row is the header) into a sheet."""
+
+    columns: list[str] = []
+    used_names: set[str] = set()
+
+    for index, header in enumerate(table_rows[0], start=1):
+        base_name = str(header).strip() or f"Column_{index}"
+        name = base_name
+        suffix = 2
+
+        while name in used_names:
+            name = f"{base_name}_{suffix}"
+            suffix += 1
+
+        columns.append(name)
+        used_names.add(name)
+
+    rows = []
+
+    for values in table_rows[1:]:
+        if not any(str(value).strip() for value in values):
+            continue
+
+        rows.append({
+            column: (
+                values[index] if index < len(values) else None
+            )
+            for index, column in enumerate(columns)
+        })
+
+    return {
+        "sheet_name": sheet_name,
+        "columns": columns,
+        "rows": rows,
+    }
+
+
+def _document_sheets(content: dict, filename: Any) -> list[dict]:
+    """Turn document text into sheets the dashboard analysis can use."""
+
+    stem = Path(str(filename)).stem if filename else "Document"
+    sections = _document_sections(content)
+
+    sheets = []
+
+    for label, text in sections:
+        rows = _delimited_rows(text) or _whitespace_rows(text)
+
+        if rows:
+            sheets.append(_table_sheet(f"{stem} - {label}", rows))
+
+    if sheets:
+        return sheets
+
+    # No table was found: profile the text so the dashboard still shows
+    # something meaningful for a prose document.
+    metric_rows = [
+        {
+            "section": label,
+            "words": len(re.findall(r"[A-Za-z']+", text)),
+            "characters": len(text),
+            "numbers": len(re.findall(r"\d+(?:\.\d+)?", text)),
+        }
+        for label, text in sections
+    ]
+
+    if metric_rows:
+        return [{
+            "sheet_name": stem,
+            "columns": ["section", "words", "characters", "numbers"],
+            "rows": metric_rows,
+        }]
+
+    return []
+
+
 def _collect_data(uploaded_file: dict) -> tuple[list[str], list[dict]]:
     content = uploaded_file.get("content", {})
+
+    if not isinstance(content, dict):
+        content = {}
+
     sheets = content.get("sheets", [])
 
     if not sheets:
+        sheets = _document_sheets(content, uploaded_file.get("filename"))
+
+    if not sheets:
         raise ValueError(
-            "Structured dashboard analytics currently supports "
-            "CSV and Excel files."
+            "Dashboard analytics supports CSV, Excel, "
+            "PDF and text files."
         )
 
     # Select the sheet containing the largest amount of data.
@@ -639,7 +810,7 @@ def analyze_uploaded_file(uploaded_file: dict) -> dict:
             "total_columns": len(columns),
             "total_sheets": len(
                 uploaded_file.get("content", {}).get("sheets", [])
-            ),
+            ) or 1,
         },
         "kpis": kpis,
         "sales_overview": sales_overview,

@@ -20,6 +20,15 @@ def make_uploaded_file(columns, rows, filename="data.csv"):
     }
 
 
+def make_document_uploaded_file(content, filename="document.pdf"):
+    return {
+        "file_id": "00000000-0000-0000-0000-000000000000",
+        "filename": filename,
+        "file_type": "pdf",
+        "content": content,
+    }
+
+
 class DashboardServiceTests(unittest.TestCase):
     def test_snake_case_dataset_populates_every_chart(self):
         columns = [
@@ -121,15 +130,80 @@ class DashboardServiceTests(unittest.TestCase):
         self.assertEqual(len(result["sales_overview"]), 1)
         self.assertTrue(result["sales_overview"][0]["label"].startswith("2023-"))
 
-    def test_unstructured_file_raises_value_error(self):
+    def test_empty_content_raises_value_error(self):
         with self.assertRaises(ValueError):
             analyze_uploaded_file(
                 {
                     "file_id": "00000000-0000-0000-0000-000000000000",
                     "filename": "document.pdf",
-                    "content": {"pages": [{"page_number": 1, "text": "hello"}]},
+                    "content": {"pages": []},
                 }
             )
+
+    def test_pdf_with_table_text_is_analyzed(self):
+        content = {
+            "pages": [{
+                "page_number": 1,
+                "text": (
+                    "order_id,customer,sales,region\n"
+                    "1001,Acme,1200,North\n"
+                    "1002,Globex,3400,South\n"
+                    "1003,Acme,1800,North\n"
+                ),
+            }]
+        }
+
+        result = analyze_uploaded_file(make_document_uploaded_file(content))
+
+        self.assertEqual(result["summary"]["total_rows"], 3)
+        self.assertEqual(result["kpis"]["totalSales"]["value"], "6,400")
+        self.assertEqual(result["kpis"]["customers"]["value"], "2")
+
+    def test_text_file_with_tab_table_is_analyzed(self):
+        content = {"text": "month\trevenue\nJan\t120\nFeb\t140\n"}
+
+        result = analyze_uploaded_file(
+            make_document_uploaded_file(content, filename="sales.txt")
+        )
+
+        self.assertEqual(result["summary"]["total_rows"], 2)
+        self.assertEqual(result["columns"][0]["name"], "month")
+        self.assertEqual(result["numeric_summaries"]["revenue"]["sum"], 260)
+
+    def test_whitespace_aligned_pdf_table_is_analyzed(self):
+        text = "\n".join([
+            "Region    Sales     Orders",
+            "North     1200      10",
+            "South     3400      14",
+            "East      1800      8",
+            "West      900       4",
+            "Central   600       3",
+        ])
+
+        result = analyze_uploaded_file(
+            make_document_uploaded_file(
+                {"pages": [{"page_number": 1, "text": text}]}
+            )
+        )
+
+        self.assertEqual(result["summary"]["total_rows"], 5)
+        self.assertEqual(result["columns"][0]["name"], "Region")
+
+    def test_prose_pdf_falls_back_to_document_profile(self):
+        content = {
+            "pages": [{
+                "page_number": 1,
+                "text": "Annual report. Revenue grew this year.",
+            }]
+        }
+
+        result = analyze_uploaded_file(make_document_uploaded_file(content))
+
+        self.assertEqual(result["summary"]["total_rows"], 1)
+        self.assertEqual(
+            [column["name"] for column in result["columns"]],
+            ["section", "words", "characters", "numbers"],
+        )
 
     def test_student_dataset_produces_adaptive_profile(self):
         columns = [
